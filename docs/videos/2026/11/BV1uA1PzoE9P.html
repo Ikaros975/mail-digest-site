@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>🚀零散测试资料一键变评测看板？实测千问工作助理，还能把整理规则存成Skill复用</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>🚀零散测试资料一键变评测看板？实测千问工作助理，还能把整理规则存成Skill复用</h1>
+      <div class="reader-meta">AI超元域 · 2026-11-30</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>零散测试资料交给千问工作助理，整理成可筛选看板，规则存成Skill复用。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p>UP主「AI超元域」平时测试AI工具会留下大量分散资料——测试表格、运行截图、每轮遇到的问题记录。这些资料散落在不同文件里，想回头找一条结果或把几轮测试放在一起比较，就得重新整理。视频完整演示了一次&rdquo;零散资料→数据表→交互看板→可复用Skill&rdquo;的实操流程。</p>
+<p><strong>第一步：明确三个交付目标，并预设验收标准。</strong> 开始前UP主就把要拿到的成果定清楚了：①整理好的数据表，每条记录保留来源、缺失处要标注、不能自己补数字；②交互式看板，能按工具和测试任务筛选，查看耗时、完成情况及对应问题记录；③个人Skill，把整理规则保存下来换一批资料继续用。同时提前做了一份人工核对表，&rdquo;不能只看页面做的好不好看&rdquo;。这是整段流程的骨架——先定验收标准，再动手。</p>
+<p><strong>第二步：选严选Skill处理原始资料，先保原始再统一字段。</strong> UP主根据当前版本提供的严选Skill（产品主打安全、可信、好用），先看技能说明的处理范围和所需权限，再用于整理。这里点出了最容易出问题的环节：不同文件写法不一致——有的记录写&rdquo;完成&rdquo;、有的写&rdquo;通过&rdquo;；同一个测试任务可能有好几轮。处理策略是&rdquo;先让它保留原始记录，再整理出统一字段&rdquo;（工具名称、测试任务、测试轮数、耗时、完成状态、问题、来源）。两条硬规则：任务完成了但还有功能没通过验收，要保留这个限制；找不到耗时不能填成零。整理后先查记录数量，再抽查一条对照原文件核对耗时和问题描述——&ldquo;否则后面的图表做得再完整，也可能把错误展示得更清楚&rdquo;。</p>
+<p><strong>第三步：补充背景研究，但和实测数据严格分家。</strong> UP主用千问的思考研究功能查&rdquo;处理本地文件、制作网页原型的个人开发者选这类工具应关注哪些能力和限制&rdquo;，要求列出来源资料、日期以及哪些地方还不能确认，然后选一条重要信息打开原始来源再核对。研究补充的是选型维度（文件访问范围、产物怎么导出、后续能不能修改），但明确要求：&rdquo;公开介绍里支持某项功能，不能代表这次已经通过&rdquo;，看板里单独标注两类信息，避免混在一起。</p>
+<p><strong>第四步：制作看板并做三层验收。</strong> 第一版不堆功能，只要按工具和任务筛选、看耗时和完成情况、打开记录看具体问题和来源、缺失明确显示。UP主特别提醒耗时不能不加区分地放一起比较——不同任务难度和测试条件可能不一样，所以保留任务和轮次，在相同口径下比较。验收分三层：选择工具看表格图表是否同步更新；限定任务检查筛选后剩余条数和原始数据能否对上；打开记录核对耗时、完成状态、来源；专门看空值有没有被当成零参与计算；最后重置筛选确认完整记录能恢复。总结为三看：&rdquo;操作能不能用、数字能不能对上、出现问题后能不能找到原始记录&rdquo;。</p>
+<p><strong>第五步：追加新数据，验证旧规则没丢。</strong> 新增一批记录，重点检查两个要求是否被破坏：缺失耗时不能按零计算、点击结果能看到对应记录和来源。提交前先保存当前版本和对应数据，方便修改前后比较。更新后先查新增记录是否出现，再对照人工核对表看数量和统计，然后重复筛选、展开详情、重置操作——&ldquo;新增功能能用，还要确认原来能用的部分没有被改坏&rdquo;。UP主的验收态度很明确：出现错误就反馈实际现象，修复后必须重新打开结果检查，&rdquo;不能只看他回复说已经修好了&rdquo;。</p>
+<p><strong>第六步：保存个人Skill，换第二批资料验证复用。</strong> 把核对过的处理方法存成Skill，保存的是字段统一规则、空值处理、来源保留、输出格式和检查步骤——&ldquo;第一批测试的结果不应该写进去，否则下一次可能把旧内容带过来&rdquo;。然后准备第二批内容不同、记录编号相近的资料，直接调用Skill不再重输规则。验证三项：第二批记录有没有遗漏、缺失值处理是否一致、搜索第一批记录编号确认旧数据没有混进来。如果仍需补充规则，就记录下来，才能判断这个Skill到底减少了多少重复说明。</p>
+<p><strong>结尾结论：</strong> 三个成果分开看——数据表看&rdquo;读全了多少资料、哪些地方需要我确认&rdquo;，看板看&rdquo;筛选统计和来源能不能对上&rdquo;，Skill看&rdquo;第二次处理时有多少要求能够继续执行&rdquo;。UP主认为这套流程最值得关注的是&rdquo;能不能把整理要求保存下来，方便下一次继续用&rdquo;，同样方法可考虑用于项目进度、运营报表或学习记录，但&rdquo;换一个场景以后，字段和验收标准也要重新检查&rdquo;。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点</h2>
+        <p>【先定考卷再答题】开工前先做人工核对表，验收标准先于工具输出——没有对照表，好看的看板只是把错误展示得更清楚。
+【原始记录是底片】先保留原始记录再统一字段，缺失就标缺失，找不到耗时不能填零——底片不丢，才能回头查证。
+【两类信息分家】实测数据和研究资料分开放，公开介绍支持某功能≠这次已通过——别让别人的宣传混进你的结论。
+【修完必须回访】不能只看AI回复&rdquo;已经修好了&rdquo;，修复后要重新打开结果检查——口头修复不算修复。
+【Skill存规则不存结果】保存的是字段、空值、来源、格式和检查步骤，第一批结果不能带进去——存的是菜谱不是剩菜。</p>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点</h2>
+        <ul>
+<li><strong>交付前先定验收标准</strong></li>
+<li><strong>原文引用</strong>：「我也提前做了一份人工核对表，后面就对照它检查，不能只看页面做的好不好看」</li>
+<li><strong>案例还原</strong>：UP主在动手前就列出三个成果及各自要求（保留来源、标注缺失、不补数字、可筛选、可复用），并准备人工核对表。后续每一步验收——记录数量、抽查耗时、空值处理、重置筛选——都对照这张表执行。</li>
+<li>
+<p><strong>解读</strong>：AI产出容易&rdquo;看起来对&rdquo;，先定标准才能防假验收，适用于任何AI辅助交付场景。</p>
+</li>
+<li>
+<p><strong>不同写法先保留原始再统一字段</strong></p>
+</li>
+<li><strong>原文引用</strong>：「有的记录写完成，有的写通过，同一个测试任务也可能有好几轮，所以我先让它保留原始记录，再整理出统一字段」</li>
+<li><strong>案例还原</strong>：原始资料中&rdquo;完成&rdquo;&ldquo;通过&rdquo;混用、同一任务多轮记录并存，UP主让助理先原样保留，再整理出工具名称、测试任务、测试轮数、耗时、完成状态、问题、来源等统一字段，并保留&rdquo;任务完成但功能未通过验收&rdquo;这类限制信息。</li>
+<li>
+<p><strong>解读</strong>：数据清洗的最大坑是过早合并，保留原始层是纠错的前提。</p>
+</li>
+<li>
+<p><strong>研究资料与实测数据必须分家</strong></p>
+</li>
+<li><strong>原文引用</strong>：「公开介绍里支持某项功能，不能代表这次已经通过，我们会在看板里单独标注，避免把两类信息混在一起」</li>
+<li><strong>案例还原</strong>：UP主用思考研究补充选型维度（文件访问范围、产物导出、后续可修改性），要求列出来源和日期、标注不确定处，并打开原始来源核对；但在看板中把研究信息和实测结果分开标注。</li>
+<li>
+<p><strong>解读</strong>：二手信息污染一手结论是评测大忌，分开标注是最低成本的风控。</p>
+</li>
+<li>
+<p><strong>验收看三层：能用、对得上、可追溯</strong></p>
+</li>
+<li><strong>原文引用</strong>：「这一段主要看三个方面操作，能不能用数字能不能对上，以及出现问题后能不能找到原始记录」</li>
+<li><strong>案例还原</strong>：看板第一版验收时，UP主依次操作：选工具看图表同步更新→限定任务核对剩余条数与原始数据→打开记录核对耗时、状态、来源→检查空值是否被当零计算→重置筛选确认记录恢复。</li>
+<li>
+<p><strong>解读</strong>：把验收拆成可执行动作清单，比&rdquo;整体感觉不错&rdquo;可靠得多。</p>
+</li>
+<li>
+<p><strong>回归测试：新增不能改坏旧功能</strong></p>
+</li>
+<li><strong>原文引用</strong>：「新增功能能用，还要确认原来能用的部分没有被改坏……不能只看他回复说已经修好了」</li>
+<li><strong>案例还原</strong>：追加第二批记录前先保存当前版本和数据；更新后先查新增记录，再对照人工核对表查数量统计，然后重复筛选、展开详情、重置操作；出错则反馈实际现象，修复后必须重新打开结果验证。</li>
+<li>
+<p><strong>解读</strong>：AI&rdquo;声称修好&rdquo;不等于修好，回归验证是AI协作流程的必要环节。</p>
+</li>
+<li>
+<p><strong>Skill保存规则而非结果，换数据复验复用度</strong></p>
+</li>
+<li><strong>原文引用</strong>：「第一批测试的结果不应该写进去，否则下一次可能把旧内容带过来」</li>
+<li><strong>案例还原</strong>：UP主把字段统一、空值处理、来源保留、输出格式和检查步骤存为Skill，命名&rdquo;评测资料整理与看板&rdquo;。换第二批不同编号的资料调用Skill，验证记录无遗漏、缺失值处理一致、搜索第一批编号确认旧数据未混入；若仍需补充规则则记录下来，以量化Skill减少的重复说明。</li>
+<li><strong>解读</strong>：这是把一次性提示词沉淀为可复用资产的范式，对任何重复性AI工作流都有借鉴价值。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <ul>
+<li><strong>方法论借鉴</strong>：视频演示的&rdquo;原始记录保留→统一字段→人工核对表抽查&rdquo;正是调研数据处理的教科书流程。UP主对&rdquo;完成/通过写法不一致&rdquo;&ldquo;同一任务多轮&rdquo;的处理方式，可直接迁移到访谈记录编码、问卷开放题清洗等场景。</li>
+<li><strong>信息分层原则</strong>：&rdquo;公开介绍支持某功能≠实测通过&rdquo;的分层标注，对竞品分析尤其关键——厂商宣称与实测证据必须分栏呈现，并标来源和日期。</li>
+<li><strong>被揭示的坑</strong>：缺失值填零、图表好看掩盖数据错误、二手资料污染一手结论——这三条是调研报告失真最常见的来源。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <ul>
+<li><strong>内容思路</strong>：本条视频本身就是&rdquo;真实流程+自建验收标准&rdquo;的内容范式，不吹效果、展示核对与翻车检查环节，可信度来自&rdquo;我检查了什么&rdquo;而非&rdquo;它有多强&rdquo;。</li>
+<li><strong>传播路径</strong>：视频以&rdquo;评论区蓝色链接下载试用&rdquo;收尾，属于工具类内容的典型转化钩子；&rdquo;把整理规则存成Skill&rdquo;的可复用性叙事也是吸引专业用户记忆的点。</li>
+<li><strong>可研究点</strong>：以&rdquo;验收清单&rdquo;作为内容结构（目标→规则→核对→复验），可作为测评类内容的差异化模板，区别于单纯体验展示。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <ul>
+<li><strong>运营策略参考</strong>：看板的&rdquo;按工具和任务双维度筛选+缺失明确显示+点击回溯来源&rdquo;结构，可类比运营报表的筛选与下钻设计——报表可信的前提是每个数字能点回原始记录。</li>
+<li><strong>转化路径启发</strong>：视频中&rdquo;先试用严选Skill→验证→保存为个人Skill→换批数据复用&rdquo;的路径，类似运营中&rdquo;模板沉淀为SOP&rdquo;的复用逻辑；&rdquo;换场景后字段和验收标准要重新检查&rdquo;提醒SOP迁移不能照搬。</li>
+<li><strong>用户旅程发现</strong>：UP主对AI产出的验收动作（对数量、查空值、重置筛选、回归旧功能）本质是一套&rdquo;信任建立旅程&rdquo;，电商中任何自动化工具（对账、报表、客服话术）上线都应走同样的信任阶梯。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）</h3>
+          <p>逐字稿未涉及ID设计、MD堆叠或电子设计demo，不能据此推断AI在这些环节的作用。仅就视频呈现的能力边界讨论：
+- <strong>AI真正发挥作用的阶段</strong>：资料整理与字段统一、交互看板生成、规则沉淀为可复用Skill——即&rdquo;信息结构化与交付物生成&rdquo;环节，并需配合人工核对表验收。
+- <strong>边界所在</strong>：①缺失值不能自动补，必须由人定义规则；②AI&rdquo;声称修好&rdquo;不可信，须人重新打开结果检查；③研究资料与实测数据的分层判断由人把关；④换场景后字段和验收标准必须重设。对硬件PM的推论（非视频原意）：AI目前更像&rdquo;结构化助手+规则执行器&rdquo;，涉及判断与验收的环节PM仍需亲自兜底。
+- <strong>流程信号</strong>：&rdquo;Skill保存规则、复用验证、记录每次补充&rdquo;这一模式，提示AI协作正从一次性对话转向&rdquo;个人规则资产&rdquo;管理，这可能是未来PM工作流中值得关注的演变方向。</p>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录</h2>
+        <ul>
+<li>「否则后面的图表做得再完整，也可能把错误展示得更清楚」（中段）——一句话点破&rdquo;可视化不解决数据质量&rdquo;，是所有看板类工作的警句。</li>
+<li>「公开介绍里支持某项功能，不能代表这次已经通过」（中段）——竞品宣称与实测证据的分界线，评测诚信的核心原则。</li>
+<li>「不能只看他回复说已经修好了」（中后段）——AI协作验收的底线态度，值得写进任何AI工作流规范。</li>
+<li>「第一批测试的结果不应该写进去，否则下一次可能把旧内容带过来」（后段）——Skill/模板沉淀时&rdquo;存规则不存数据&rdquo;的关键操作纪律。</li>
+</ul>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>经常测试AI工具、积累了大量表格和截图的个人开发者和效率工具爱好者；以及想把重复性资料整理沉淀为可复用Skill、并希望建立一套可靠AI产出验收方法的人。7分钟时长信息密度高，流程可直接照搬。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
