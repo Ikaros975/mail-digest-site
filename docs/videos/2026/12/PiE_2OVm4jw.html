@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Marketing to AI Agents: How to Get Muse, Dot & Grok Bot to Recommend Your Brand</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>Marketing to AI Agents: How to Get Muse, Dot & Grok Bot to Recommend Your Brand</h1>
+      <div class="reader-meta">Neil Patel · 2026-12-02</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>AI代理成为新顾客：被“看见”不等于被“选中”，营销要为机器重写。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p><strong>一、背景：营销的盲区——从“被看见”到“被选中”</strong></p>
+<p>这场由 Neil Patel（NP Digital 联合创始人）、Matt（NPXL 首席产品官）和 Mel Cassullis（NP Digital 数字公关总监）主讲的网络研讨会，指出了一个正在发生的营销断层：企业已经普遍接受“要在 ChatGPT 和 Google AI Overviews 里被找到”，但几乎没有企业说“我要让 Muse 选中我、推荐我的产品”，也几乎没有品牌在追踪 AI 代理的行为。Matt 引用的数据显示：约 80.4% 的受访者使用 LLM，6.2% 使用代理，2.3% 的品牌追踪自己在 LLM 中的提及，而追踪代理行为的只有 1%。Neil 的判断是：这是代理营销的“早期 Facebook 广告、早期 Google 广告”时代，是一个巨大的机会窗口。</p>
+<p><strong>二、核心案例：Mike Camo 的水软化器——代理式购买的全流程</strong></p>
+<p>Neil 讲了 NP Digital 联合创始人 Mike Camo 的真实经历：他搬进拉斯维加斯的新房，当地是沙漠气候、没有湿度，不装软水器洗澡对皮肤很糟（尤其孩子有湿疹）。他先自己 Google、打电话、让人上门报价，对方开价约 7000–8000 美元，他觉得太贵拒绝了。于是他转向 Grokbot，给出自己的家庭地址、预算约 5000 美元不超支、要求找口碑好且能快速上门的公司，并说明了自己要的软水器功能（有无水箱、是否需要加盐等类型差异）。Grokbot 按 Mike 给的标准——而不是 Mike 本人浏览过的页面——筛选出它认为合格的公司，主动联系对方、预筛预算与功能匹配度，最后根据 Mike 的日程在日历里约了三家上门，Mike 从中挑了一家满意的，全部在预算内。<strong>这个案例的完整含义是</strong>：代理完成了发现、比较、初筛、联络、预约的全链条，品牌根本没有机会“说服”这位顾客——它只被代理“评估”了一次。Neil 由此提炼出全场的核心命题：<strong>被看见（being seen）和被选中（being chosen）是两件事</strong>。你可以到处被代理看到，但它不选你，销售就丢了。代理能比人更快、更细地比较你的功能、价格、评价数量与评价新鲜度。Neil 预测到 2030 年代理会进入发现渠道组合，从接近零增长到约 17%，排在朋友推荐、社交媒体、LLM 之后，与传统搜索并列甚至替代其位置。</p>
+<p><strong>三、三个代理，三套打法：Muse / Dot / Grokbot</strong></p>
+<p>Matt 拆解了三个主流代理的差异，强调“大多数团队在为还没开始用的 AI 代理做规划，而每个代理的工作方式完全不同”。</p>
+<ul>
+<li><strong>Muse</strong>（Meta 系，据其搜索时约有 520 万活跃用户）：偏购物、交易型，能浏览、比价、代填表单、连接应用、在下单前与用户确认，目前在美国全面可用。优化重点：规格、变体、价格、库存、物流信息必须最新且详尽；清晰的对比；零售渠道信息一致；<strong>结账流程要让代理能走通</strong>；评价与产品实证；可见的商家政策。</li>
+<li><strong>Dot</strong>（OpenAI 系，仅 ChatGPT Pro 和 Business Premium 可用）：偏持久上下文与任务型研究，可记住目标、使用工具、拥有云电脑自主权、通过插件连接最多 4000 个应用。优化重点：按规模/行业/工作流写用例、集成与兼容文档、上手时间与支持、透明定价与限制、API 文档。</li>
+<li><strong>Grokbot</strong>（X 系）：偏网页搜索与 X 平台深度挖掘。优化重点：在 X 上持续发布研究与演示、公告与变更、争取评测分析与报道、把 X 帖子链接回官网支撑页、监测误解性问题并测试答案是否拉取正确信息。</li>
+</ul>
+<p>Matt 还引用 Brain Trust 的研究：给多个 AI 购物代理同一个任务，行为差异极大——Muse 满足硬性要求的比例达 94% 以上、是所有代理中最高分，但也是搜索次数最多的（每次请求约 15 次搜索），且在 25 个案例中有 6 次返回了商品目录却什么都没选；Dot 则稳定地把单一产品排在第一。结论：<strong>每个代理购物方式不同，品牌曝光必须分别适配，不能一套通用策略打天下</strong>。</p>
+<p><strong>四、被理解 → 被相信 → 被选中：三层内容框架</strong></p>
+<p>Mel 给出全场的三段式框架：自有内容让你被理解，第三方信号让你被相信，决策内容让你在决策瞬间被选中。</p>
+<ul>
+<li><strong>被理解（约束匹配）</strong>：代理把你的产品描述匹配到极具体的请求时用的是“约束匹配”，所以旧的“文案写模糊以覆盖更多人”的做法失效了。案例对比：原句“为现代团队提供的智能解决方案”里“现代团队”几乎能匹配所有提示词，也就等于匹配不了任何一个；改后版本给出四个具体过滤器——营销团队、5 到 50 人、活动日历、客户报告。他们做的 100 家公司研究中，代理不推荐的头号原因就是“不确定产品是否匹配客户请求”。另一组数据：AI 助手解释为何推荐本地商家时，前三大原因中有两个是你能在自己网站上控制的——价格/价值占 32%，专精领域其次；而企业规模、奖项、历史成绩只占 2%。Mel 的解读是：这对小品牌是好消息——你也许拼不过品类领导者的奖项，但你可以比它更具体，成为某一项具体任务“显而易见的答案”。</li>
+<li><strong>被相信（第三方佐证）</strong>：Mel 用一个思想实验开场：如果我说我提供世界上最好的公关服务，你会怀疑；但如果我的网站、三家行业媒体、200 个评价者、Trustpilot 和 Reddit 帖子都这么说，你就开始信了——代理正是这样三角验证的，它不采信你的自说自话，而是比对证据的一致性。他们分析了 150 家公司的网站，按信息一致性分组：<strong>一致性最高的品牌被代理推荐的可能性是一致性最低品牌的 5 倍</strong>；当来源互相矛盾时，模型会“对冲”（hedge），你更可能被踢出推荐名单。引用 Muck Rack 对 4000 万条 AI 回答的研究：84% 的 AI 引用来自 earned media，99% 来自非付费来源——付费投放和新闻通稿基本无法推动这件事。五个可操作抓手：客户证据（盯评价平台的评价速度）、第三方推荐（真正独立的报道与分析师提及）、专业性（给专家署名、让专家写原创研究并对外发声）、一致性（做一次 listings 和 profile 审计，这是“无聊但高 ROI”的事）、透明度（主动公布限制、定价逻辑、集成信息，别等对手或论坛替你回答）。Mel 还提醒：用户会问 ChatGPT 或代理“这个品牌的缺点是什么”，你不回答，Reddit 或竞品就会替你回答，而 Reddit 往往负面情绪浓度高、不过滤。另有一个反直觉数据：评价平台作为目的地只占约 1% 的发现流量（“没人会为了好玩去逛 Trustpilot”），但它占 AI 引用的约 14%——低流量、高杠杆的“原材料”。</li>
+<li><strong>被选中（决策内容）</strong>：他们调研的公司中，22% 说代理不推荐自己的头号原因是产品页信息不足，代理无法判断是否匹配那个具体查询；第二、第三大原因是信息冲突与缺少独立第三方引用佐证质量——这两个你无法直接控制，但产品页质量你可以立刻动手。原创研究是表现最好的内容类型（原创、有数据、AI 自己造不出来、不可规模化复制，所以 LLM 偏爱它），而产品页是表现第二差的内容类型——“投入最多，效果却不是最好”。写作逻辑上，关键词只是问题的冰山一角，真正要写的是决策意图：不只是“这是什么”，而是“我该不该用、要花多少钱、上线要多久”。同时要按代理拆解问题：Muse 拿到的是“找一台 400 美元以下的可靠咖啡机”（需要规格、价格、保修的可提取内容），Dot 拿到的是“找适合我们 agency 报告工作流的软件”（需要工作流文档、集成指南、FAQ），Grok 拿到的是“这个月营销人推荐哪些分析平台”（需要原创研究、专家评论、第三方协作）。形式上要“答案先行”：代理不会从头读到尾，它只会摘走回答问题的那个段落，所以标题要直接说明下面内容、并把证据挂在每个主张旁边。</li>
+</ul>
+<p><strong>五、付诸行动：让代理能“做完最后一步”</strong></p>
+<p>Matt 指出，企业对 AI 的置信度越接近漏斗底部（接近成交）就越低。建议是：开一个代理账号，让它实际走一遍你的结账或预约流程，记录它卡在哪、为什么提交不了表单，再让团队修复。电商侧清单：准确的名称与简短描述、实时价格与库存、变体、物流与退货政策（这两项历来是转化率的最大属性之一，对代理同理）、兼容性信息、稳定的产品标识符；服务侧清单：清晰的服务范围、目标客户画像、合作模式、服务地点、咨询/预约方式、合作资格要求。开放代理行动时要设安全阀：只走安全 API、请求与交易校验、关键动作保留人工审核、错误与异常活动监控，以及最重要的一条——<strong>别搭好管道就祈祷它工作，要自己完整走一遍流程做 QA</strong>。测试方法：写一组真实提示词（如“10 人销售团队最适合的 CRM 是什么”“使用品牌 X 有什么劣势”），记录日期、模型版本与设置、是否开启实时搜索，重复运行（输出会随时间和地点变化），追踪五个指标：品牌提及率、推荐率、入围率、引用存在性、推荐准确性；同时对比竞品，但不要虚假精确——“一次提示词测试不是市场份额”。衡量上：流量可能下滑而销售持平，所以要同时看线索和营收，而非只看自然流量；分代理设指标：Muse 看入围率、产品检索成功率、可观测的代理促成购买与实际营收；Dot 看推荐适配度、合格线索、任务交接成功率；Grok 看搜索启用的提及、引用、相关公开讨论、可识别的引荐访问与合格需求。30 天计划只够建立基线和找出最大缺口，<strong>不足以看到营收提升</strong>——第二周做的改动，第四、五周未必能验证，新页面也需要被发现的时间。</p>
+<p><strong>六、终极逻辑：代理怕被你拖累</strong></p>
+<p>Neil 在收尾时给出一个关键洞察：代理推荐你，不只要你“比竞品好”，还要你“足够可信、不会让它出丑”。如果 Muse 一直推荐烂产品，用户就会弃用它——就像如果 Google 首页全是会盗刷信用卡的烂结果，你也不会再用 Google。所以品牌真正要争取的是“被信任”，而不只是“被比较取胜”。六步推荐框架：理解代理 → 澄清品牌 → 建立可验证的信任 → 回答购买问题 → 打通下一步 → 测试、衡量、持续迭代。问答环节补充两点：这些代理大多不再像人一样去 Google 抓取，而是用自己的检索模型和数据库（Neil 补充：OpenAI 早期确实抓 Google，这也是 Google 把每页 100 条结果改成 10 条的原因）；关于 Gemini，Neil 的判断是 Google 长期会把搜索做成“ChatGPT + 代理”的形态，但不会关掉传统搜索这只会下金蛋的鹅。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点</h2>
+        <p>【看见 ≠ 选中】“被看见是入场券，被选中才是收银台”——代理营销的真正 KPI 不是曝光，而是推荐率与入围率。</p>
+<p>【5 倍一致性定律】“说法对得上，代理才敢荐”——站点与第三方信息一致度最高的品牌被推荐概率是最低者的 5 倍，不一致就是让模型“对冲”你。</p>
+<p>【模糊文案 = 高熵】“什么都像，就什么都不中”——“现代团队”能匹配所有提示词，所以匹配不了任何一个。</p>
+<p>【代理的三种饭量】“Muse 吃规格和价格，Dot 吃用例和集成，Grok 吃公开讨论”——同一个品牌，三份不同的“投喂菜单”。</p>
+<p>【别让代理替你回答缺点】“你不讲缺点，Reddit 会替你讲”——自己公布限制与定价逻辑，否则竞品对比页和论坛会以高负面浓度的方式接管答案。</p>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点</h2>
+        <ul>
+<li><strong>代理营销是“早期 Facebook 广告”级别的窗口期</strong></li>
+<li><strong>原文引用</strong>：「我们正在回到黄金时代，就像早期 Facebook 广告、早期 Google 广告，你看到的是代理营销的早期阶段。排名不再保证你会被选中，它只能保证你进入候选名单。」</li>
+<li><strong>案例还原</strong>：Neil 引用数据说明断层——80.4% 的人用 LLM，6.2% 用代理，但只有 2.3% 的品牌追踪 LLM 提及、1% 追踪代理行为。同时他预测代理到 2030 年将占发现渠道约 17%。背景是绝大多数企业已接受“要被 ChatGPT 找到”，却没有人说“要让 Muse 选中我”。</li>
+<li>
+<p><strong>解读</strong>：早期渠道红利期，先建立代理可见度的品牌会拿到结构性优势，适合所有想抢时间窗的品牌负责人。</p>
+</li>
+<li>
+<p><strong>代理行为差异极大，必须逐个适配</strong></p>
+</li>
+<li><strong>原文引用</strong>：「每个 AI 代理的购物方式都不同。所以你的品牌如何出现，必须考虑每一个代理的行为，而不是一套通用的策略。」</li>
+<li><strong>案例还原</strong>：Brain Trust 给多个 AI 购物代理同一个任务：Muse 满足硬性要求达 94% 以上、得分最高，但搜索次数也最多（每次约 15 次），且在 25 个案例中有 6 次返回商品目录却什么都没选；Dot 则稳定地把单一产品排在第一。过程说明同一任务下，代理的检索深度、决策方式和失败模式完全不同。</li>
+<li>
+<p><strong>解读</strong>：一份通用优化清单会失效，做代理渠道前必须先确认目标代理是谁。</p>
+</li>
+<li>
+<p><strong>一致性是推荐的“信任货币”</strong></p>
+</li>
+<li><strong>原文引用</strong>：「一致性最高的品牌被代理推荐的可能性是最低一致性品牌的 5 倍。当来源不一致时，模型会对冲，你可能更容易被从推荐名单里砍掉。」</li>
+<li><strong>案例还原</strong>：他们分析了 150 家公司的网站，按产品与服务信息在全网的一致性分组，得到 5 倍差距。配合 Muck Rack 对 4000 万条 AI 回答的研究：84% 的引用来自 earned media，99% 来自非付费来源。结论是付费投放和新闻通稿基本不起作用，真正起作用的是 Trustpilot、G2、行业媒体、Reddit 等第三方信号与官网说法的互相印证。</li>
+<li>
+<p><strong>解读</strong>：这解释了为什么“数字公关”在 AI 搜索时代反而变重了——值得做一次 listings 与 profile 审计。</p>
+</li>
+<li>
+<p><strong>产品页信息不足是代理不推荐的头号可控原因</strong></p>
+</li>
+<li><strong>原文引用</strong>：「我们调研的公司中，22% 说代理不推荐他们的头号原因是产品页没有提供足够信息，代理无法判断是否匹配那位顾客非常具体的查询。」</li>
+<li><strong>案例还原</strong>：Mel 用一个文案改写案例说明机制：原句“为现代团队提供的智能解决方案”中“现代团队”几乎能匹配任何提示词；改后给出四个过滤器——营销团队、5 到 50 人、活动日历、客户报告。另有 100 家公司研究佐证：代理不推荐的头号原因是“不确定产品是否匹配客户请求”。她还引用 AI 助手解释推荐本地商家的原因分布：价格/价值 32%、专精领域居前，而企业规模、奖项、历史成绩仅 2%。</li>
+<li>
+<p><strong>解读</strong>：小品牌的机会在于“比品类领导者更具体”，而不是更响亮。</p>
+</li>
+<li>
+<p><strong>让代理走通结账，是漏斗最底部也最被忽视的一环</strong></p>
+</li>
+<li><strong>原文引用</strong>：「开一个代理账号，让它走一遍你的结账流程，让它报告回来：它卡在哪里？为什么提交不了表单？」</li>
+<li><strong>案例还原</strong>：Matt 指出企业对 AI 的置信度越接近成交越低，而团队普遍更信任代理“读”网站，却不信任它“操作”网站。具体做法是：注册 Grokbot 或 ChatGPT 的代理，让它实际完成一次结账或预约，记录卡点，再让团队修复；同时开放代理行动要配安全阀——安全 API、请求校验、关键动作人工复核、异常监控，以及最重要的“别搭好管道就祈祷它工作，自己完整走一遍 QA”。</li>
+<li>
+<p><strong>解读</strong>：这是从“被推荐”到“被成交”的最后一百米，电商与 SaaS 运营可直接落地。</p>
+</li>
+<li>
+<p><strong>衡量代理效果要分代理、看营收，而不是只看自然流量</strong></p>
+</li>
+<li><strong>原文引用</strong>：「用线索和营收来判断 AI 可见度，而不是只看自然流量……一次提示词测试不是市场份额。」</li>
+<li><strong>案例还原</strong>：Matt 展示行业现状：多数品牌感到自然流量显著或中度下滑，但销售额月度间没有明显变化——所以流量跌不等于生意跌。他给出分代理指标：Muse 看入围率、产品检索成功率、代理促成的购买与营收；Dot 看推荐适配度、合格线索、任务交接；Grok 看搜索启用的提及、引用、可识别引荐访问。测试时要记录日期、模型版本与设置、是否开启实时搜索，并重复运行，因为输出会随时间和地点变化。</li>
+<li><strong>解读</strong>：避免用虚荣指标自欺，也避免用单次提示词下结论——适合正在向管理层汇报 AI 投入的市场团队。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <ul>
+<li><strong>新洞察</strong>：用户的“研究过程”正在被代理外包。Mike Camo 的案例说明，用户只给出约束（预算 5000 美元、家庭地址、功能要求、时间），其余比较与初筛由代理完成。这意味着传统用户旅程地图里“考虑—比较—决策”的中间环节，正从人转移到机器，调研对象也应从“人怎么搜”扩展到“代理怎么读”。</li>
+<li><strong>可借鉴方法</strong>：视频给出了一套可复用的提示词测试法——写真实提示词（如“10 人销售团队最适合的 CRM”）、记录日期/模型版本/设置/是否开启实时搜索、重复运行、追踪五个指标（提及率、推荐率、入围率、引用存在性、推荐准确性），并与竞品对比哪些来源在支撑它们。可直接改造成“代理可见度基线调研”。</li>
+<li><strong>被揭示的坑</strong>：一是“虚假精确”——把一两次提示词测试当成市场份额；二是忽视低流量高杠杆的来源，评价平台作为目的地只占约 1% 的发现流量，却占 AI 引用的约 14%；三是只看自然流量判断效果，而实际应看线索与营收。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <ul>
+<li><strong>新思路</strong>：核心话术从“被看见”切换为“被选中”。传播目标不再是曝光最大化，而是让代理在约束匹配时把你列入候选并最终推荐。</li>
+<li><strong>值得研究的路径</strong>：Muck Rack 的数据是硬约束——84% 的 AI 引用来自 earned media、99% 来自非付费来源，意味着付费投放与新闻通稿在建立“代理信任”上基本无效，数字公关的价值被重新定价。原创研究被点名为表现最好的内容类型：AI 造不出来、不可规模化复制、带数据、需要专家视角，因此极易被引用。Mel 的原话是它“是最被低估的内容类型之一”。反面教材同样清楚：产品页是投入最多、表现第二差的内容类型。另一个高杠杆动作是主动“拥有缺点”——你不回答“这个品牌有什么劣势”，Reddit 或竞品对比页就会替你回答，而 Reddit 负面浓度高、不过滤。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <ul>
+<li><strong>可参考策略</strong>：把商品数据当作“给机器的商品页”重做——准确名称与简短描述、实时价格与库存、变体、物流与退货政策铺到尽可能多的页面（这两项历来是转化率的最大属性之一，对代理同理）、兼容性信息、稳定的产品标识符。Muse 场景下的关键动作是让结账流程能被代理完整走通，并保持零售渠道 listing 信息一致。</li>
+<li><strong>转化路径新发现</strong>：Brain Trust 的研究暴露了代理的“失败模式”——Muse 在 25 个案例中有 6 次返回商品目录却什么都没选，说明即便入围也可能在最终选择环节流失，运营需要监控“入围但未选”的断点。同时代理在下单前会与用户确认（Muse 保留最后的人类确认层），这意味着结账体验仍需对人友好，只是多了一个“机器预演”环节。</li>
+<li><strong>风险提示</strong>：开放代理操作要配安全机制——安全 API、交易校验、关键动作人工复核、异常监控；否则自动化会放大错误。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）</h3>
+          <ul>
+<li><strong>AI 能真正发挥作用的阶段</strong>：结合视频逻辑（需标注为推论），代理在硬件品类里最先吃透的是<strong>电子设计前期 demo 之外的“规格层”</strong>——参数、变体、兼容性、价格、库存、保修、物流与退货政策，这些正是 Muse 类交易型代理抓取的可提取内容。这意味着 PM 可以把“规格表的结构化与对外一致性”交给 AI 辅助生成与校验，并让代理反向测试自家产品页能否被正确检索（视频明确建议“注册代理账号让它走一遍流程”）。</li>
+<li><strong>边界在哪里</strong>：视频的底层机制是“约束匹配”与“一致性三角验证”，它奖励的是具体、真实、可验证的信息，而非生成能力。因此凡涉及<strong>真实约束的定义</strong>（为谁做、不做什么、成本与限制、集成与上手复杂度）以及<strong>跨触点的口径统一</strong>，PM 必须亲自拍板——因为模糊或夸大会让代理“对冲”你，甚至让 Reddit 替你回答缺点。视频未涉及 ID 图→MD 堆叠→电子设计 demo 的具体流程，仅可推论：这些环节的产出最终必须沉淀为可被代理提取、且与第三方证据一致的规格与限制文档，否则前端设计再好在代理渠道也无法被“选中”。</li>
+<li><strong>岗位演变信号</strong>：视频中出现的新动作——测试代理能否完成结账/预约、追踪品牌在代理中的入围率与推荐准确性、要求“代理能走通下一步”——实质是把“机器可用性”纳入产品验收标准。对硬件 PM 的推论是：产品定义文档可能需要新增一节“代理可读性”，与传统的可用性测试并列。</li>
+</ul>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录</h2>
+        <ol>
+<li>「被看见和被选中是非常不同的。你可以到处被看见，代理能看到你，但如果它不选你，你就会丢掉这笔销售。」（中段，Neil）——全场最凝练的一句，把代理营销的 KPI 从曝光改成推荐，是整场演讲的支点。</li>
+<li>「如果一个代理一直推荐糟糕的产品，会发生什么？人们会停止使用它……所以它们要确保你是一个了不起的品牌。信任这件事非常重要。」（结尾，Neil）——揭示了推荐机制的底层动机：代理在保护自己的信誉，品牌要争的是“可信”而非“更好”。</li>
+<li>「模糊的文案是高熵，不是代理想要的。要具体到不会被排除，因为那也正是让你被选进来的东西。」（中段，Mel）——一句话讲清了“具体化”的双向作用，是内容优化最好记的操作原则。</li>
+<li>「你的下一个客户可能不是人。」（开头，Neil）——整场演讲的题眼，也是给管理层最直接的一句话。</li>
+</ol>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>最适合 B2B/B2C 品牌的营销负责人、SEO 与数字公关从业者、电商运营，以及正在评估“要不要为 AI 代理做优化”的创始人与产品经理。如果你已经在做 ChatGPT/AI Overviews 优化、但还没想过 Muse、Dot、Grokbot 这类“会替用户下单”的代理，这场约一小时的内容能给你一套可落地的分代理框架、测试方法和 30 天起点，且案例（水软化器、文案改写、150 家公司一致性研究、Brain Trust 代理行为测试）都足以直接复述给团队。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
