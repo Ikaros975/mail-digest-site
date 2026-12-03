@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>跟着 Anthropic 学：24 小时在线的 Agent，靠这 5 个零件</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>跟着 Anthropic 学：24 小时在线的 Agent，靠这 5 个零件</h1>
+      <div class="reader-meta">AI转型迪迪 · 2026-12-03</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>AI员工不是永动机，是&rdquo;睡觉-被叫醒-干活-存档&rdquo;的循环体，五个零件拼出闭环。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p><strong>一、反直觉的起点：24小时在线的AI，大部分时间在&rdquo;睡觉&rdquo;</strong></p>
+<p>UP主迪迪开篇先泼冷水。老板们幻想的AI员工是全天候不间断运算，但ANTHROPIC工程师威廉姆胡给出的真实状态恰恰相反：模型平时处于休眠状态，因为不间断运行&rdquo;会特别烧token&rdquo;。它依靠事件驱动被叫醒，干完一段活、把进度存好，又回去睡觉。UP主把这单次醒来干活的过程定义为&rdquo;一次运行&rdquo;，包含四步：事件被触发 → agent新建或恢复之前的对话 → 在对话里把活干完 → 把结果写回去，然后重新休眠。</p>
+<p>这里的关键洞察是：<strong>AI员工的能力不在于&rdquo;一直算&rdquo;，而在于&rdquo;醒来时能接上上一次的任务&rdquo;</strong>。这就像值夜班的保安，不是整晚巡逻不停，而是听到警报才起身，处理完记好值班日志再回去打盹。</p>
+<p><strong>二、五个零件：叫醒、接上、管住、交付</strong></p>
+<p>UP主用一句话串起五个零件：<strong>收件箱和定时器负责&rdquo;叫醒&rdquo;，记忆负责&rdquo;接上&rdquo;，权限负责&rdquo;管住&rdquo;，发件箱负责&rdquo;交付&rdquo;。</strong></p>
+<p><strong>零件1：事件收件箱。</strong> 普通聊天是&rdquo;你问一句它答一句&rdquo;，但持续运行的agent要接的东西多得多——WEBHOOK、定时任务、后台作业。如果每个事件都直接启动agent，两件事必然出问题：同时来好几个事件，几次运行会相互打架、跑到一半崩掉、事件丢失。解法非常朴素：中间放一张数据库当收件箱，事件先写进表里，后台工作进程一条条理出来处理。UP主特别点出两个实用细节：收到事件先快速回一句&rdquo;收到了&rdquo;；同一个收件箱同时只跑一个进程，这样用户连发三条消息时会合并成一次处理、只回复一次。</p>
+<p><strong>零件2：定时器。</strong> 收件箱接的是外部事件，定时器是让agent到点自己醒来，像闹钟。分两种：agent给自己定的跟进（比如三天后客户有没有回复），和用户设的周期任务（比如每天早上出一份简报）。注意一个设计细节：定时器不能直接启动agent，而是到点后变成一条事件丢回收件箱——这样所有入口都汇成一条流水线。</p>
+<p><strong>零件3：记忆。</strong> 这是让agent像&rdquo;老员工&rdquo;而不是&rdquo;新来的实习生&rdquo;的关键。UP主的原则是：记忆里只放查不到的东西，CRM工单系统里能查到的，留个链接就行。一般存四类：用户的指令、关于用户的笔记、已经通知过的内容、每个任务的进度。每次醒来它读一个索引，需要细节再翻对应文件。后台还可以定期做一件ANTHROPIC称之为&rdquo;dreaming&rdquo;的事：回顾过去的对话、清理过时消息、归纳长期规律——UP主打了个比方，这就像人睡觉时整理记忆。</p>
+<p><strong>零件4：权限。</strong> UP主说这是&rdquo;最容易出不错的地方&rdquo;（应为&rdquo;出错&rdquo;），因为agent带着你的账号权限、旁边又没人盯着。三个做法：密码和令牌不放进agent的环境，由外面的代理转发请求时再加上；用自动模式让分类器处理高风险操作；拿不准的操作先暂停、弹卡片问你，你回复后它接着干——并且等你回复的时候它可以继续做其他事情。</p>
+<p><strong>零件5：发件箱。</strong> 后台agent不需要直播自己的思考过程，你只要结果。一次运行一般三种结局：发一条信息给你；判断没什么说的就安静结束；或者需要额外权限、发消息找你要。UP主特别提醒一个容易忽略的点——<strong>发消息的频率</strong>：发太多你会觉得它很吵，发太少你会错过重要的事。他的技巧是刚上线时少发一点，后面再逐渐扩张。</p>
+<p><strong>三、闭环：循环可以一直转下去</strong></p>
+<p>五个零件连起来就是一个闭环：事件进收件箱 → 工作进程把agent吵醒 → agent读记忆 → 在权限范围内干活 → 把进度写进记忆 → 结果放进发件箱 → 你一回复，又变成一个新事件。加上不同闹钟定的时间，每次运行都有开始和结束，但循环可以一直转下去——这就是&rdquo;看上去一直在线&rdquo;的秘密。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点</h2>
+        <ul>
+<li><strong>【打盹保安】</strong> AI员工不是永动机，是警报响了才起身、记完日志再打盹的夜班保安。→ 事件驱动+休眠，省token才能持续跑。</li>
+<li><strong>【一个窗口排队】</strong> 收件箱就是给事件发的&rdquo;排队号&rdquo;，一个窗口叫号、合并同类项。→ 数据库做缓冲，避免并发打架、事件丢失。</li>
+<li><strong>【闹钟不直接叫人】</strong> 定时器不直接启动agent，而是变成事件丢回收件箱。→ 所有入口汇成一条流水线，统一处理。</li>
+<li><strong>【只记查不到的】</strong> 记忆只存查不到的东西，能查的留链接。→ 记忆是索引+文件，不是数据库备份。</li>
+<li><strong>【上线先少说话】</strong> 新agent先少发消息，再慢慢加量。→ 频率是体验的核心，太吵和太哑都是失败。</li>
+</ul>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点</h2>
+        <ul>
+<li><strong>要点：在线≠一直算，能接上才是真本事</strong></li>
+<li><strong>原文引用</strong>：「关键不是让模型一直在计算的一个过程中，而是醒来的时候能够接上上一次留下的这个任务」</li>
+<li><strong>案例还原</strong>：UP主先描述老板们&rdquo;客户一来消息就回复、竞品一降价就推送、每天早上给简报&rdquo;的美好想象，随即给出反直觉结论——大部分时间在睡觉，因为不间断运行&rdquo;会特别烧token&rdquo;。真实状态是休眠、被事件叫醒、干活、存进度、回去睡。整段用&rdquo;一次运行的四步&rdquo;把&rdquo;醒来-接上-写回&rdquo;讲成标准流程。</li>
+<li>
+<p><strong>解读</strong>：做agent产品先想清楚&rdquo;状态怎么存、怎么恢复&rdquo;，比堆算力重要。</p>
+</li>
+<li>
+<p><strong>要点：并发是agent的第一道生死关</strong></p>
+</li>
+<li><strong>原文引用</strong>：「同时来了好几个事件，几次运行它就会相互打架，跑到一半就崩了，然后整个事件就丢掉了」</li>
+<li><strong>案例还原</strong>：UP主假设每来一个事件就启动agent的情形，推演出并发冲突→中途崩溃→事件丢失的连锁失败，然后给出解法：数据库当收件箱、后台进程逐条处理、同一收件箱同时只跑一个进程、用户连发三条合并成一次只回一次。这是全片唯一被完整推演&rdquo;失败→解法&rdquo;的环节。</li>
+<li>
+<p><strong>解读</strong>：做消息类agent的团队，架构第一课就是队列与限流。</p>
+</li>
+<li>
+<p><strong>要点：记忆要像老员工，不像实习生</strong></p>
+</li>
+<li><strong>原文引用</strong>：「记忆里呢只放查不到的东西，能让CRM工单系统里面能够查到的，留个相对应的链接就可以」</li>
+<li><strong>案例还原</strong>：UP主列出记忆存四类内容——用户指令、用户笔记、已通知过的内容、任务进度；每次醒来先读索引，需要细节再翻文件；后台定期做ANTHROPIC叫&rdquo;dreaming&rdquo;的回顾，清理过时消息、归纳长期规律，并类比人睡觉时整理记忆。</li>
+<li>
+<p><strong>解读</strong>：记忆设计的最小够用原则：索引+外链，避免把agent变成臃肿的备忘录。</p>
+</li>
+<li>
+<p><strong>要点：权限是无人值守场景最容易翻车的地方</strong></p>
+</li>
+<li><strong>原文引用</strong>：「因为他带着你的账号权限，而且旁边没有人盯着」</li>
+<li><strong>案例还原</strong>：UP主给出三层防护：令牌不进agent环境、由外部代理转发时附加；自动模式用分类器处理高风险操作；拿不准的操作暂停弹卡片问人，人回复后继续——且等人回复期间agent可以去做别的事。这是&rdquo;人机协作&rdquo;具体到权限层面的一次落地示范。</li>
+<li>
+<p><strong>解读</strong>：无人值守=风险放大，权限设计要默认&rdquo;它会犯错&rdquo;。</p>
+</li>
+<li>
+<p><strong>要点：发件箱的学问在&rdquo;频率&rdquo;</strong></p>
+</li>
+<li><strong>原文引用</strong>：「如果发太多，你就会觉得他非常的吵，如果发太少呢，你又会错过一些非常重要的事情」</li>
+<li><strong>案例还原</strong>：UP主说明一次运行三种结局：发消息、安静结束、或向用户要额外权限；并给出上线策略——刚开始少发一点，后面逐渐扩张。</li>
+<li><strong>解读</strong>：通知策略是AI员工&rdquo;讨不讨人喜欢&rdquo;的分水岭，值得当成产品指标来调。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <ul>
+<li><strong>新洞察</strong>：UP主提醒&rdquo;发太多觉得吵、发太少错过重要事&rdquo;，本质是用户对AI员工的通知容忍度问题——这是一个可以直接拿去做用户研究的课题：用户能接受多高频的主动推送？</li>
+<li><strong>可借鉴方法</strong>：把&rdquo;记忆四类内容&rdquo;（用户指令、用户笔记、已通知内容、任务进度）当作访谈提纲的骨架，去问用户&rdquo;你希望AI记住你的什么&rdquo;。</li>
+<li><strong>被揭示的坑</strong>：UP主说记忆&rdquo;只放查不到的东西&rdquo;，反向提示：调研中大量信息其实已在CRM/工单系统里，重复采集只会增加噪音。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <ul>
+<li><strong>新思路</strong>：收件箱的&rdquo;先快速回一句收到了&rdquo;是一种极低成本的用户安抚设计，可迁移到客服与私域运营的话术机制——先确认、再处理、合并回复。</li>
+<li><strong>传播路径</strong>：UP主用&rdquo;老板想要24小时AI员工&rdquo;的普遍痛点开场，再用&rdquo;其实它大部分时间在睡觉&rdquo;制造反差，这是知识类内容有效的钩子结构，值得内容营销拆解。</li>
+<li><strong>可研究点</strong>：&rdquo;dreaming&rdquo;式定期回顾归纳长期规律，对品牌舆情的长周期记忆与总结有参照价值。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <ul>
+<li><strong>运营策略</strong>：定时器的两类设计（agent自定跟进、用户设周期任务）可直接映射到电商场景——三天后追客户有没有回复、每天早上出一份简报。</li>
+<li><strong>转化路径</strong>：用户连发三条消息合并为一次处理、只回复一次，避免了重复打扰，对客服转化链路的体验优化有直接参考。</li>
+<li><strong>用户旅程新发现</strong>：一次运行只有三种出口（发消息/安静结束/要权限），意味着&rdquo;沉默&rdquo;是被设计允许的正常结果，而不是失败——这挑战了&rdquo;每条对话都要有转化动作&rdquo;的惯性思维。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）</h3>
+          <ul>
+<li><strong>AI能真正发挥作用的阶段</strong>：本片未涉及ID设计、MD堆叠或电子设计demo，其框架对应的其实是&rdquo;产品运行态&rdquo;——事件接入、状态记忆、权限控制、结果交付。对智能硬件PM而言，这套五零件更像<strong>设备端AI助手/OTA后台服务的系统架构清单</strong>：收件箱≈消息队列，定时器≈任务调度，记忆≈本地+云端状态，权限≈安全沙箱，发件箱≈推送通道。</li>
+<li><strong>AI的边界</strong>：UP主明确&rdquo;密码和令牌不放进agent的环境&rdquo;、&rdquo;拿不准的操作先暂停弹卡片问人&rdquo;——对应到硬件PM，涉及安全、合规、不可逆操作（如固件烧录、量产参数下发）的决策，AI只能辅助、不能代决。</li>
+<li><strong>岗位演变的信号</strong>：当&rdquo;记忆设计&rdquo;&ldquo;通知频率&rdquo;&ldquo;权限分级&rdquo;成为产品必修课，PM的职责正在从&rdquo;定义功能&rdquo;扩展为&rdquo;定义AI的行为边界与打扰节奏&rdquo;。此为解读，非原片内容。</li>
+</ul>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录</h2>
+        <ul>
+<li>「关键不是让模型一直在计算的一个过程中，而是醒来的时候能够接上上一次留下的这个任务」（中段）——一句话点破&rdquo;持续在线&rdquo;的本质是状态恢复能力，而非算力堆叠。</li>
+<li>「收件箱和定时器是去负责叫醒这个动作，记忆呢是负责接上，权限呢负责管住，发件箱呢负责交付」（中段）——五个零件的功能一句话记全，是全片最好的记忆钩子。</li>
+<li>「如果发太多，你就会觉得他非常的吵，如果发太少呢，你又会错过一些非常重要的事情」（结尾）——把AI员工的人性化体验压缩成一个频率问题，极具产品感。</li>
+</ul>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>正在或准备搭建AI agent的开发者、产品经理与创业者，尤其是想让AI接管客服、跟进、日报等重复流程的人。5分钟能拿到一套可直接对照检查的架构清单（收件箱/定时器/记忆/权限/发件箱），性价比很高。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
