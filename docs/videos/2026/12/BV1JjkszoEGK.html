@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>🚀编程能力超预期！Qwen4-35B-A3B深度实测！35B总参数、仅激活3B、7800 万Token仅花费约6元人民币！macOS开发、Godot游戏开发</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>🚀编程能力超预期！Qwen4-35B-A3B深度实测！35B总参数、仅激活3B、7800 万Token仅花费约6元人民币！macOS开发、Godot游戏开发</h1>
+      <div class="reader-meta">AI超元域 · 2026-12-04</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>35B总参、激活3B的开源模型，花6块钱干了六件“以为它干不了”的活。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p><strong>背景与测试设计</strong>
+阿里千问发布开放权重模型 Qwen4-35B-A3B：总激活核心参数35B、单次推理仅激活3B、原生多模态（图像/视频/文本输入）、上下文高达100万tokens。UP主提到，前几个月千问3.8（21B/27B）因编程能力“非常惊艳”被很多人本地部署用于开发，所以本期要验证：Qwen4-35B-A3B 在编程上是否比千问3.8有更大提升。测试统一走千问AI平台官方API（每百万输入token 0.4元、输出2.4元，最大输入991K、最大输出128K），在 open code 中以 extra high 推理级别调用，充值30元，测完看余额——这个“预算记账式”测试法本身就是一条可复用的评测思路。</p>
+<p><strong>六个案例，逐个讲完</strong></p>
+<p>案例一：平面图→可探索3D室内空间。UP主给一张上下两层的室内平面图，要求准确还原房间布局比例、墙体门窗家具材质与光照，同时考视觉能力和3D建模能力。耗时21分钟。结果：一层、二层俯视结构成立，第一人称从门进入，客厅、餐厅（有餐桌）、厨房、卧室、书房、阳台逐一可探索，楼梯能成功上到二层。<strong>瑕疵</strong>：书房偏小、阳台明显比平面图小（俯视视角一眼看出不符）。UP主结论：总体“已经挺可以”，但这类任务对35B参数模型“还是非常有挑战性”，不能用GPT6等第一梯队模型的标准来评判它。</p>
+<p>案例二：3D微缩海洋世界（前端能力）。要求横放透明玻璃瓶里一艘帆船航行。耗时26分钟。结果远超预期：透明玻璃瓶+木塞、瓶中“类我的世界”元素、瀑布、水流导致船晃动、灯塔、昼夜切换、飞翔海鸟、飘动云；交互上点“微风”旗帜飘动，点“风暴”船摆幅剧增，点“开炮”船舷发射炮弹落水激起波浪，点“海豚”出现海豚，还能环绕查看。UP主评价“非常非常完美”，并据此判断<strong>该模型前端能力有非常大提升</strong>。</p>
+<p>案例三：原生 macOS 音乐播放器。要求模仿 Apple Music 风格的原生 macOS 客户端。耗时20多分钟。结果：应用成功打开；<strong>弯路</strong>是模型没内置音乐，UP主手动导入几首后测试——播放正常、切歌正常、音量调节正常、歌曲列表可见、迷你播放器可播放与快进、搜索功能可用。结论：35B参数能把 macOS 原生开发做到这个程度“非常出乎意料”。</p>
+<p>案例四：Godot 引擎 3D 侏罗纪射击原型。要求可直接在 Godot 编辑器运行：驾驶坦克进入侏罗纪、炮击恐龙，并附核心玩法与操控说明。耗时19分钟。结果：坦克可控制炮塔方向、前进后退、炮塔跟随鼠标，天空有飞碟攻击玩家，开炮能消灭恐龙，炮弹击中树木石头有反馈。画面“比较简陋”，但提示词要求的功能“基本都实现”，且“完全遵循提示词”。</p>
+<p>案例五：Unity 复刻童话世界图像（最难）。UP主给一张童话世界图像，要求用 Unity 把场景复刻成可交互可玩的3D场景，同时考视觉能力与 Unity 开发能力。耗时42分钟——全场最久。结果：可前进后退探索，房屋复刻“挺不错”、墙上有植物、窗上有花朵、图里的车（车上放水果）、风车、城堡、云朵、太阳（“实现得非常不错”）都复刻出来；<strong>瑕疵</strong>：喷泉没有动态效果，树木花朵和远处建筑“稍微粗糙”。一个被UP主特别点出的细节：探索时<strong>电脑没有发烫</strong>，说明对 Unity 性能优化可以。UP主定性：这个测试“非常有挑战性”。</p>
+<p>案例六：15秒艺术风格演变动画。UP主说明此题此前用于测试过 Claude，给定核心场景与固定构图。耗时34分钟（全场第二久）。输出为 mp4 成片：画面完成艺术风格演变，各阶段风格清晰，猫的形象“非常像”，窗外场景也不错，还自带模型生成的背景乐。</p>
+<p><strong>账本与结论</strong>
+回到平台刷新：30元剩23.75元，六个案例共花<strong>6.34元</strong>，消耗<strong>7800万 tokens</strong>。UP主结论：Qwen4-35B-A3B 编程能力“还是非常强”，多个案例“挺出乎意料”；即便不本地部署、纯走官方API，价格也“非常非常便宜”。</p>
+<blockquote>
+<p>解读（非原话）：这组测试的真正价值不在“分数”，而在<strong>任务颗粒度对照</strong>——21/26/20/19/42/34分钟的耗时分布，提示“视觉理解+引擎集成”类任务（Unity复刻42分钟）远比“单文件应用”（音乐播放器20分钟）吃算力与上下文，这是评估小激活MoE模型时比跑分更实用的观察维度。</p>
+</blockquote>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点</h2>
+        <p>【六块钱的工地】35B的“包工头”只带3B“工人”进场，6块3毛4盖了六栋楼——总参数与激活参数解耦，成本按激活算。
+【阳台缩水定律】平面图上的大阳台，建模出来只剩一小块——视觉理解到空间还原之间的损耗，就是小模型的“误差税”。
+【瓶子里的风暴】一句“点风暴”，瓶中小船的摆幅立刻变大——前端交互能力是这次最超预期的一块板。
+【没发烫的Unity】42分钟复刻童话世界，电脑不烫——性能优化能力比画面精度更早达标。
+【30元找零23.75】充30、花6.34、烧7800万token——API账本比跑分更有说服力。</p>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点</h2>
+        <ul>
+<li><strong>要点一：总参35B、激活3B，成本结构被彻底改写</strong></li>
+<li><strong>原文引用</strong>：「总激活核心参数是35B，单次推理激活3B」「所消耗的token是7800万……才只花费了6.34元」</li>
+<li><strong>案例还原</strong>：UP主先充30元，六个案例（3D室内、海洋世界、macOS播放器、Godot射击、Unity复刻、动画）全部跑完后刷新余额，剩23.75元，差额6.34元对应7800万token消耗。</li>
+<li>
+<p><strong>解读</strong>：给做本地部署选型的人一个硬预算参照——便宜到可以“拿真项目试错”。</p>
+</li>
+<li>
+<p><strong>要点二：前端/交互能力是最大惊喜</strong></p>
+</li>
+<li><strong>原文引用</strong>：「这个效果实现的是非常非常不错的……这也说明这款模型的前端能力有了非常非常大的提升」</li>
+<li><strong>案例还原</strong>：3D微缩海洋世界，26分钟完成，瓶中帆船、瀑布、灯塔、昼夜、海鸟、云俱全，微风/风暴/开炮/海豚四组按钮全部有真实反馈。</li>
+<li>
+<p><strong>解读</strong>：做Web交互原型、演示Demo的人，可以把“一次生成可交互场景”纳入常规工作流试试。</p>
+</li>
+<li>
+<p><strong>要点三：原生桌面开发可行，但“最后一公里”要人补</strong></p>
+</li>
+<li><strong>原文引用</strong>：「但是他没有在里面添加音乐，我们就导入一些音乐看一下这个效果」</li>
+<li><strong>案例还原</strong>：macOS Apple Music 风格播放器20多分钟生成，打开成功但无内置音乐，UP主手动导入后逐一验证播放、切歌、音量、列表、迷你播放器、搜索均正常。</li>
+<li>
+<p><strong>解读</strong>：AI交付的是“壳+逻辑”，内容资产与验收仍需人工，别指望一键成品。</p>
+</li>
+<li>
+<p><strong>要点四：引擎类任务能跑通，精度换时间</strong></p>
+</li>
+<li><strong>原文引用</strong>：「虽然游戏画面看上去还比较简陋，但我们要求的这些功能基本都实现了」「他能完全遵循我们的提示词」</li>
+<li><strong>案例还原</strong>：Godot侏罗纪射击19分钟完成，坦克炮塔跟鼠标、飞碟攻击、炮弹击中树木石头均有反馈；Unity童话复刻42分钟，房屋/车/风车/城堡/太阳到位，但喷泉无动态、植被粗糙。</li>
+<li>
+<p><strong>解读</strong>：提示词写得越像需求文档，产出越可用——原型阶段够用，别拿去当成品。</p>
+</li>
+<li>
+<p><strong>要点五：视觉→3D的空间保真度是明确短板</strong></p>
+</li>
+<li><strong>原文引用</strong>：「阳台它设计的非常小，和平面图上好像不符合」</li>
+<li><strong>案例还原</strong>：平面图建模案例中，书房偏小、阳台在俯视视角下明显小于原图；UP主归因于35B参数规模限制并主动降低评判标准。</li>
+<li>
+<p><strong>解读</strong>：涉及尺寸/比例敏感的场景（户型、展厅），AI产出必须人工核对关键尺寸。</p>
+</li>
+<li>
+<p><strong>要点六：动画+配乐一体生成</strong></p>
+</li>
+<li><strong>原文引用</strong>：「这是他自己生成的背景乐」「它将这个艺术演变时完美的为我们展现了出来」</li>
+<li><strong>案例还原</strong>：15秒艺术风格演变动画34分钟出mp4，风格阶段清晰、猫形象像、窗外场景好，并附带自生成背景乐；UP主注明此题此前测过Claude，构成横向参照点。</li>
+<li><strong>解读</strong>：短视频/内容团队可把它当“分镜到成片”的低成本试验田。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <ul>
+<li><strong>新洞察</strong>：UP主用的是“预算记账+多任务横评”的评测方法论——固定充值额、固定推理档位（extra high）、统一平台API，最后用余额反推成本，比单看跑分更贴近真实使用。调研岗可借鉴为“场景化评测矩阵”。</li>
+<li><strong>可借鉴方法</strong>：六个案例刻意覆盖不同能力维度（视觉理解、3D建模、前端交互、原生桌面、两款游戏引擎、动画+音频），且每个案例都记录<strong>耗时</strong>——这就是一张天然的“能力×成本×时延”三维表。</li>
+<li><strong>被揭示的坑</strong>：UP主反复强调“不能用GPT6等第一梯队模型的标准评判35B模型”，并在平面图案例中主动指出阳台/书房比例失真——<strong>评测必须带基线意识，否则结论会系统性偏乐观或偏悲观</strong>。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <ul>
+<li><strong>新营销思路</strong>：视频标题即卖点三连——“编程能力超预期”“35B总参数仅激活3B”“7800万Token仅6元”，把技术参数翻译成钱包语言，这是开源模型传播的标准打法。</li>
+<li><strong>值得研究的传播路径</strong>：用“30元充值→测试→找零”的可验证账本做信任背书；用“此前测过Claude”的同一道题建立横向锚点；用“电脑没发烫”这种体感细节替代跑分术语，降低理解门槛。</li>
+<li><strong>解读</strong>：面向开发者的内容，<strong>可复现的证据链 &gt; 形容词</strong>。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <ul>
+<li><strong>可参考策略</strong>：把API当“进货成本”算账——每百万输入0.4元、输出2.4元，7800万token共6.34元，这种“单任务成本核算”思路可直接迁移到AI工具选型的ROI评估。</li>
+<li><strong>转化路径发现</strong>：UP主明确提到“哪怕不在本地部署，通过官方API调用价格也非常便宜”，这实际上给了用户两条决策路径（本地部署 vs API调用），做工具类产品页时可据此设计双路径引导。</li>
+<li><strong>解读</strong>：成本透明化本身就是转化钩子，尤其对价格敏感的中小开发者。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）</h3>
+          <ul>
+<li><strong>AI能真正发挥作用的阶段</strong>：按视频证据，AI目前最强的是<strong>软件侧原型生成</strong>——3D场景/交互Demo（海洋世界26分钟）、应用外壳（macOS播放器20分钟）、引擎内可玩原型（Godot 19分钟）。若类比到硬件PM流程，这对应“可交互Demo/概念验证”环节，AI能快速把想法变成可点可看的东西。</li>
+<li><strong>边界在哪里</strong>：视频没有涉及ID图、MD堆叠、电子设计，因此不能外推；但视频里的两处“AI失灵”有强提示性——① 平面图→3D时<strong>空间比例失真</strong>（阳台缩水、书房偏小），说明涉及精确尺寸约束的任务必须人工把关；② macOS播放器<strong>没有内置音乐</strong>，说明AI交付的是框架而非内容资产。对应到硬件，凡是“精确约束+实物资产”的环节，PM仍需亲自定义与验收。</li>
+<li><strong>流程/职责演变的信号</strong>：UP主用 open code + extra high 档位 + 自然语言需求文档（含核心玩法、操控方式、固定构图）驱动开发，且“提示词写得越像需求文档，产出越可用”——这暗示PM的核心产出物正在从“文档”变成“可直接执行的结构化提示词”。解读：PM的新门槛不是会不会画图，而是<strong>能不能把需求写成AI可执行的规格</strong>，同时具备判断“哪些失真可以接受、哪些必须返工”的验收眼力。</li>
+</ul>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录</h2>
+        <ol>
+<li>「因为毕竟这款模型的总参数只有35B，所以我们肯定不能用GPT6等这些第一梯队当模型实现的效果来评判」——<strong>中段</strong>，值得记住：它给出了所有小模型评测的基线纪律，防止结论失真。</li>
+<li>「虽然游戏画面看上去还比较简陋，但我们要求的这些功能基本都实现了」——<strong>中段</strong>，值得记住：一句话划清了“原型可用”与“成品精美”的界线，是评估AI产出的标准句式。</li>
+<li>「我们测试了这么多案例，才只花费了6.34元，然后所消耗的token是7800万」——<strong>结尾</strong>，值得记住：这是全片最有冲击力的数字，把“便宜”从形容词变成了账单。</li>
+</ol>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>适合正在选型本地部署/API调用开源模型的开发者、想用AI快速做原型的产品与设计人员，以及需要评估“小激活MoE到底能干多少活”的技术决策者。11分钟就能拿到六个可复现案例的耗时与成本账本，性价比极高。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
