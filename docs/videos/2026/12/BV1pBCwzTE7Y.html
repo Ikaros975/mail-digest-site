@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>🚀用5种消费级显卡本地部署Qwen4-35B-A3B！RTX 3060、3090、5060Ti、5090！实测llama.cpp、SGLang推理速度编程效果</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>🚀用5种消费级显卡本地部署Qwen4-35B-A3B！RTX 3060、3090、5060Ti、5090！实测llama.cpp、SGLang推理速度编程效果</h1>
+      <div class="reader-meta">AI超元域 · 2026-12-05</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>五张消费级显卡本地跑Qwen4-35B-A3B，速度差7倍，代码质量却不跟显卡走。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p><strong>背景与测试设计</strong>：UP主此前用官方API实测过Qwen4-35B-A3B的编程能力，粉丝震惊。因该模型是MoE架构——总参数35B、每次推理仅激活3B——且开放权重，非常适合本地部署。本期用五种消费级NVIDIA显卡配置做横向实测：单张RTX 3060（12GB）、RTX 5060Ti（16GB）、双RTX 3060（24GB）、单张RTX 3090（24GB）、RTX 5090（32GB）。前三者与3090用llama.cpp部署、按显存选GGUF量化版本（3060用UDIQ3、3090用UDIQ4），5090改用SGLang推理（NVFP4权重）。所有显卡统一接入DeepSeek Harness，用相同prompt完成相同编程任务，对比推理速度、显存占用、任务耗时，并把生成代码交给ChatGPT打分。</p>
+<p><strong>测试一：问候响应速度（直观测速）</strong>。单张3060耗时1分24秒、46 tokens/s，显存占用9.7GB；5060Ti仅27秒、69 tokens/s；双3060最快11秒、76 tokens/s；3090耗时54秒、51 tokens/s；5090仅2秒、150 tokens/s。UP主结论：单张3060速度&rdquo;不足以支撑编程开发或日常办公&rdquo;。</p>
+<p><strong>测试二：算法题（写Python找第几个质数，禁止外部库）</strong>。3060耗时1分34秒；5060Ti 1分15秒、77 tokens/s；双3060仅37秒、63 tokens/s；3090一分半、106 tokens/s；5090 53秒、162 tokens/s。关键转折在代码质量：ChatGPT给3060和5060Ti的代码都打93分且&rdquo;完全相同&rdquo;，说明这题没难住模型；而双3060虽然显存翻倍、速度更快，打分反而更低，ChatGPT还&rdquo;发现了存在的一个隐蔽的问题&rdquo;；3090只拿82分；5090拿88分、&rdquo;整体正确&rdquo;，排第三。<strong>速度最快的5090代码质量并不是第一</strong>——这是全片最反直觉的发现。</p>
+<p><strong>测试三：SVG动画（三只鸟在黑洞吸积盘上骑自行车比赛，要求动画+吸积盘效果）</strong>。这是耗时最悬殊的项目：3060耗时1小时17分、32 tokens/s、消耗908K token，效果&rdquo;非常不错&rdquo;——三只鸟可一眼认出，但自行车脚踏反向转、腿部无骑行动作；5060Ti耗时25分钟、64 tokens/s、519K token，却&rdquo;只完成了1/3&rdquo;，只见黑洞不见骑车的鸟，未遵循提示词；双3060耗时2小时25分、61 tokens/s、240万token，完成度&rdquo;八九十%&rdquo;，脚踏方向这次对了但骑行动作缺失；3090耗时32分钟、105 tokens/s、485K token，效果&rdquo;非常非常不错&rdquo;，鸟的特征、骑行动作、吸积盘转动都复刻出来；5090仅9分46秒、161 tokens/s，细节最惊艳——鹈鹕画得很像、背景星星亮度不一，但黑洞仍未完全复刻真实模型。所有显卡的共同短板：黑洞模型都不像真的。</p>
+<p><strong>关键结论</strong>：哪怕是单张3060也能本地部署这款模型并帮写代码；用户可根据手头显卡选对应量化版本。但视频用数据揭示了三条隐性规律：一是速度随显卡线性提升（46→162 tokens/s），二是<strong>代码质量与显卡强弱不挂钩</strong>（93分出现在弱卡、82分出现在3090），三是在复杂长任务（SVG动画）上，模型表现波动极大——同一张5060Ti在算法题上与3060打平，在SVG上却掉到完成度1/3，说明MoE小激活参数模型在长程复杂任务上稳定性是短板。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点</h2>
+        <p>【速度是显卡的，智商是模型的】跑得快不等于写得好——5090速度是3060的3.5倍，算法题得分却排第三。对应&rdquo;推理速度与代码质量解耦&rdquo;这一核心发现。</p>
+<p>【93分双胞胎】3060和5060Ti的算法代码被ChatGPT判定&rdquo;完全相同&rdquo;、同拿93分——简单题上，弱卡不拖后腿。</p>
+<p>【25分钟只画了1/3】5060Ti画SVG最快却最翻车，提示词遵循度掉链子——复杂任务看稳定性，不看峰值速度。</p>
+<p>【脚踏反向的鸟】3060版动画里自行车脚踏倒着转，双3060才修好——量化精度损失会体现在细节逻辑上。</p>
+<p>【两小时换90%完成度】双3060用2小时25分、240万token磨出八九成效果——本地部署是用时间换隐私和成本。</p>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点</h2>
+        <ul>
+<li><strong>MoE架构是小显存福音</strong></li>
+<li><strong>原文引用</strong>：「虽然拥有35B的总参数量，每次推理却只激活3B参数，而且模型开放权重，所以非常适合本地部署」</li>
+<li><strong>案例还原</strong>：单张12GB显存的3060用UDIQ3量化版即可跑起35B模型，实测问候46 tokens/s、算法题1分34秒出结果。UP主据此判断&rdquo;哪怕是单张3060显卡，也是可以本地部署这款模型的，而且它也是可以帮我们来写代码的&rdquo;。</li>
+<li>
+<p><strong>解读</strong>：低显存设备也能玩大模型，个人开发者不必上专业卡。</p>
+</li>
+<li>
+<p><strong>速度与显存正相关，但与质量不挂钩</strong></p>
+</li>
+<li><strong>原文引用</strong>：「像这次显存虽然增大了，但是同样的算法题，它却没有给出比较好的算法」</li>
+<li><strong>案例还原</strong>：双3060（24GB）算法题37秒完成、速度63 tokens/s，比单卡更快，但ChatGPT打分低于单张3060和5060Ti，还&rdquo;发现了存在的一个隐蔽的问题&rdquo;。3090速度达106 tokens/s，算法得分仅82分，是五组最低。而3060与5060Ti同拿93分、代码&rdquo;完全相同&rdquo;。</li>
+<li>
+<p><strong>解读</strong>：选卡先看任务类型——拼速度选高端卡，拼正确率要看模型本身。</p>
+</li>
+<li>
+<p><strong>复杂任务看稳定性，峰值速度会骗人</strong></p>
+</li>
+<li><strong>原文引用</strong>：「像这个任务他只完成了1/3，他没有遵循我们的提示词」</li>
+<li><strong>案例还原</strong>：RTX 5060Ti在算法题上与3060打平（93分），但同一张卡跑SVG动画时耗时25分钟，只画出黑洞、没有骑车的鸟，提示词遵循失败。反观双3060虽耗时2小时25分、消耗240万token，却完成八九成效果、脚踏方向正确。</li>
+<li>
+<p><strong>解读</strong>：评估本地模型别只看单题跑分，长任务多跑几轮才见真章。</p>
+</li>
+<li>
+<p><strong>量化版本决定细节精度</strong></p>
+</li>
+<li><strong>原文引用</strong>：「缺点是这一些自行车的脚踏他们是按反方向转的，而且他们的腿部也没有骑自行车的这个动作，像这算是一个小的瑕疵」</li>
+<li><strong>案例还原</strong>：3060用UDIQ3（较低量化），动画里脚踏反转、鸟腿无骑行动作；3090用UDIQ4，骑行动作&rdquo;非常不错&rdquo;、吸积盘转动也复刻出来；5090用NVFP4+SGLang，细节最丰富（星星亮度不一）。同模型不同量化，生成质量肉眼可见地分层。</li>
+<li>
+<p><strong>解读</strong>：显存允许时尽量选高量化版本，细节逻辑错误会明显减少。</p>
+</li>
+<li>
+<p><strong>本地部署的隐性成本是时间</strong></p>
+</li>
+<li><strong>原文引用</strong>：「这里RTX5090ti上的千文四三十五B，它耗时25分钟左右，完成了这个SVG动画的生成」／「这里耗时二小时25分钟，完成了这个SVG动画」</li>
+<li><strong>案例还原</strong>：同一SVG任务，3060耗1小时17分、5060Ti耗25分钟、双3060耗2小时25分、3090耗32分钟、5090仅9分46秒。最慢与最快相差近15倍。UP主自述单卡3060的响应速度&rdquo;不足以支撑我们用于编程开发或者日常办公&rdquo;。</li>
+<li><strong>解读</strong>：入门卡适合离线批处理式任务，不适合交互式开发。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <p>视频本身就是一份&rdquo;用户设备分层测试报告&rdquo;，方法论可直接借用：固定模型+固定prompt+统一评测工具（DeepSeek Harness）+第三方盲评（ChatGPT打分），实现跨硬件可比。最大的启示是<strong>别只看单一指标</strong>——如果只测速度，会得出&rdquo;5090全面最优&rdquo;的错误结论；加入代码质量打分后，3090反而垫底、双3060出现&rdquo;隐蔽问题&rdquo;。这提醒用户研究：主观满意度（速度感）与客观质量（正确率）必须分开采集。另一个坑是<strong>样本代表性</strong>——SVG任务只跑一次就下&rdquo;完成度1/3&rdquo;的结论，属于单样本波动，严谨调研应重复多次取均值。</p>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <p>视频的传播结构值得研究：标题用&rdquo;5种消费级显卡&rdquo;&ldquo;实测&rdquo;&ldquo;速度&rdquo;制造对照组悬念；内容用&rdquo;反直觉发现&rdquo;（贵卡得分低）制造讨论点；结尾用&rdquo;根据自己显卡选量化版本&rdquo;给出行动指引。对营销人的启发是：<strong>对比测试型内容天生自带传播力</strong>，因为每个观众都能在表格里找到&rdquo;我自己的设备&rdquo;这一行，产生代入。此外，把&rdquo;93分双胞胎&rdquo;&ldquo;1/3完成度&rdquo;这类具体数字做成记忆点，比&rdquo;性能强劲&rdquo;这类形容词有效得多。</p>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <p>对卖显卡或整机的运营，这是一份现成的&rdquo;场景化选型话术库&rdquo;：12GB 3060可打&rdquo;入门也能跑35B&rdquo;标签；双3060可打&rdquo;24GB性价比方案，细节更准&rdquo;；3090打&rdquo;24GB高量化，动画质量最佳&rdquo;；5090打&rdquo;9分46秒出片，速度王者&rdquo;。注意视频暴露的转化风险点：消费者若只按速度买卡，可能买到&rdquo;跑得快但写错代码&rdquo;的体验落差，售后纠纷概率上升——详情页应同时标注速度与质量场景，管理预期。另外&rdquo;两小时换90%完成度&rdquo;这类时间成本，是本地部署品类必须前置告知的信息。</p>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）</h3>
+          <p>视频虽未直接谈硬件研发流程，但提供了AI能力的<strong>边界实证</strong>：Qwen4-35B-A3B在&rdquo;写算法题&rdquo;这类边界清晰、单文件、有确定答案的任务上稳定可用（多卡93分）；在&rdquo;生成带动画的复杂SVG&rdquo;这类多约束、长程、需视觉判断的任务上，表现剧烈波动（同一张卡一会儿完成八九成、一会儿只做1/3）。推论到PM工作流：AI可承担规格清晰的模块级任务（如算法实现、代码片段生成），但涉及多约束权衡、验收标准模糊的环节（类似ID图→MD堆叠这种需要跨域折中与审美判断的阶段），当前小激活MoE模型还不可靠。另一个岗位信号：UP主用&rdquo;第三方AI打分+人工看效果&rdquo;的双轨验收方式，暗示未来PM的评审流程会变成&rdquo;AI初筛+人做终判&rdquo;。边界在于：AI能给出候选方案和快速草稿，但&rdquo;哪个方案对&rdquo;的判断权仍在人手里——至少在这批消费级硬件跑出的结果里是这样。</p>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录</h2>
+        <ul>
+<li>「像这次显存虽然增大了，但是同样的算法题，它却没有给出比较好的算法」（中段）——一句话击穿&rdquo;硬件越强结果越好&rdquo;的直觉，是整期视频最反常识的结论。</li>
+<li>「像这个任务他只完成了1/3，他没有遵循我们的提示词」（中段）——提示词遵循失败是本地小模型最典型的翻车方式，值得所有用AI干活的人记住。</li>
+<li>「这里耗时二小时25分钟，完成了这个SVG动画」（中段）——本地部署的真实代价不是钱，是时间，这句话把隐性成本摆上了台面。</li>
+</ul>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>手里有3060/3090/5060Ti/5090等消费级显卡、想本地跑大模型写代码的开发者与AI爱好者；以及正在为&rdquo;该买哪张卡跑本地模型&rdquo;做决策、需要速度与质量双维度实测数据的人。13分钟看完全部五组横向对比，比自己踩坑省几小时。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
