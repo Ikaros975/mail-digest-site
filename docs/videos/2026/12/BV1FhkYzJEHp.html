@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Step 5 正式发布：四个模型横向评测</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>Step 5 正式发布：四个模型横向评测</h1>
+      <div class="reader-meta">第四种黑猩猩CHIMP · 2026-12-05</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>四个模型同场跑两个任务：Step 5 又快又省又好看，但细节会留bug。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p><strong>背景与评测设置。</strong> UP主称国产大模型里“阶跃可能是最低调的一家”，发布前先用匿名代号“憨歌纪”上线让大家盲测，上期盲测中UP主认为它是“三家里面审美最好的一家”。这期身份揭晓：就是阶跃的新模型 Step 5，且是开源的。Step 5 是 MoE 架构，总参数16B（逐字稿原文“16外币”为语音识别误差），每次只激活2.7B（原文“27B1000000”系识别混乱，按上下文“激活参数更小”理解），上下文100万，能输入图片和文字，主打写代码和办公两类场景。UP主强调“激活参数更小，理论上就意味着能跑的更快更省”。</p>
+<p>对手升级为 GLM 5.4（原文“GIM5.4”）、Kimi K3.1 Pro、OpenAI 的 GPT 6.2。四个模型都放进同一个 Honeys（原文如此）agent 里跑，理由是“拍agent的设计非常极简，是最能够体现模型能力的 harness”。规则：同一份需求文档、同一份数据、思考强度全部拉满、一次生成。</p>
+<p><strong>案例一：年度消费报告（数据分析能力）。</strong> UP主把微信和支付宝导出的账单（已做脱敏）交给模型，生成一张年度消费网页。难点在“算账”，账单里坑很多：花呗消费记一次、还款时又记一次，不能重复计算；已关闭订单要去掉；退款要从原订单里扣、不能算成收入；转进余额宝的钱只是换了账户、不算花钱。结果：封面数字四家都算过关，Step 5 和 Kimi 算出的全年支出都是14万6190.41元（原文“14万6190 1.4元”），与账单表头的官方总数对得上；GLM（原文“so”）算出是34块，原因是有一笔退款找不到原订单所以没扣，UP主认为“只是口径不同，大的问题倒没有什么问题”。</p>
+<p>Step 5 多做了一步：把被排除的393条记录单独导出一张表，每条写明排除原因；账单只覆盖1月到11月，它按实际335天算，日均支出436元，而 GLM 按365天平摊所以算少了。UP主点评：在公司对账时想查“哪一笔到底为什么被排除”，这张表非常有用。</p>
+<p>设计上，UP主想要“年轮”的感觉：Step 5 把1300多笔交易画成同心弧，打开时一圈圈涨，“真的有点像年轮”，背景还有描边的2026，深色主题质感也不错。GLM 的年轮是“一圈粗笔画的螺旋”，UP主认为是四个里“画的最乱的”；“so”（另一家）排版不错但蓝紫色“AI味太重”；Kimi 悬停能看到对应开支，每篇还写得有诗意，比如“钱的来处与去处”“收汁液”。时间规律用“星期×小时”格子图，GLM 和“so”画成长方形，Step 5 和 Kimi 是正方形。但 Step 5 出了一个明显bug：资金流向的桑基图（用流线粗细表示钱从哪来到哪去）左边收入来源一列是空的——数据字段叫 amount，画图代码读的却是 value，所以取不到数据；“改一个词虽然就能修复，但他交付前其实没有自己去发现，这算是他这次唯一的一个小bug”。此外账单里有一家菜馆商品名却是某网址的额度充值，这类“可疑交易”GLM 七笔全抓到，“so”只抓到两笔，Step 5 和 Kimi 只按金额大小、是否凌晨筛选，一笔都没抓到。</p>
+<p>成本对比（案例一）：Step 5 不到18分钟、1美元；GLM 5.4 用了35分钟、8.64美元；Kimi 41分钟、2.53美元，“时间跟钱都是Step 5的两倍”；“so”最省，17分钟、0.69美元，但UP主看过程发现它“截图失败三次以后就不再截图检查页面了，轮次特别少”，所以结束得特别快。</p>
+<p><strong>案例二：2027跨年倒计时网页（写代码+设计）。</strong> 需求：江边城市愿景，按本地时间倒数到2027年1月1日零点；最后十秒做成有运镜的短片、每秒一个镜头，数字用不同方式出现在场景里（像奥运会倒数那样，比如楼上的窗户、烟花在空中组成数字）；零点烟花评（拼）出2027再放一场烟花秀；页面下方能生成新年祝福分享图；星空、城市、烟花全部用代码画，不能用现成图片素材，声音也要代码合成。</p>
+<p>首屏 Step 5 最好看，城市细节四个里最多：左边摩天轮、右边观景塔楼、楼间挂竖排霓虹灯牌、江上有小船；进入最后一分钟画面变珊瑚红、“像心跳一样一下一下地跳”，整个画面慢慢变暖。GLM 的数字八出现奇怪边框；“so”用木色配玫瑰金颜色不错；Kimi 城市整体偏暗，江面几乎分辨不出来。</p>
+<p>最后十秒是重头戏：Step 5 的“九”是楼上窗户灯拼的、“八”是江面倒影浮上来的、“七”是一束束烟花粒子聚成的，最后的3、2、1从镜头前直接掠过，UP主“四个里面最喜欢这个收尾”；但偷懒处是九和四都用窗户拼字、手法太重复，十和五颜色太淡看不清。“so”十秒用了十种完全不同手法，但动画太简单、镜头基本不动、全靠硬切换。Kimi 创意最多——岩浆列车的窗户、斜拉桥的灯、无人机都拼过数字，但画面偏暗，“最后在一这里我觉得非常卡”；烟花做得非常好，零点后有26秒烟花线，最后用一排金色垂柳压轴，烟花还倒映在江面。UP主总结：需求里的推拉摇移运镜“四家都没有能够真正做出来”，数字基本都贴在画面上一层。</p>
+<p>分享图上，Step 5 和 Kimi 三种风格构图各不相同；“so”插画最精致但做成横版、手机上差点意思；GLM 卡片相对单调。</p>
+<p>成本对比（案例二）：Step 5 用了28分钟、1.77美元，“跟so一样快”；GLM 花了5.07美元、时间是 Step 5 两倍多、钱差不多三倍；Kimi 便宜（1.18美元，原文“1.1.18美元”）但比 Step 5 多用将近19分钟。两个案例合计：Step 5 共46分钟、2.77美元；GLM 5.4 将近100分钟、13.71美元；Kimi 89分钟、3.7美元（原文“3.7亿美元”系识别错误）。即 Step 5 在三个开源模型里最快最省，“不到GLM的一半时间、钱大约也是它的1/5，比Kimi也快了40多分钟”。</p>
+<p><strong>原因与结论。</strong> Step 5 快的重要原因是“不会陷入那种很冗长的思考”：思考强度都拉满，GLM“车开到最高档特别容易陷入很长的思考，一个问题翻来覆去地想”，而 Step 5“想清楚了之后就直接动手，token效率高得多”。官方说法是：闭源模型里“so”两个案例共46分钟、1.79美元，和 Step 5 一样快、钱少将近一美元；GPT“整体给人的感觉是干净利落，但最近两个月最大的问题就是吐字实在太慢太慢了”，总token少很多但用时差不多。UP主结论：Step 5 适合做数据报告和讲究设计的网页，审美延续上期水平（年轮封面、跨年首屏、最后的321倒计时都是四个里最喜欢的），时间与钱的平衡在开源模型中最好；短板也跟上期一样——细节会出bug，比如这次桑基图少了一列。收尾一句：“前沿模型的能力啊，要用得起等得起，这样才能天天在工作里面去使用。”</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点</h2>
+        <ul>
+<li>【393条排除表】别人只交结果，它多交一张“为什么排除”的清单——对账时这张表最值钱。对应论点：可核查的过程输出比漂亮结论更有用。</li>
+<li>【桑基图缺一列】改一个词就能修，但它交付前没发现——快和省的前提是细节不能漏，一步没查就露馅。</li>
+<li>【车开到最高档】GLM 思考强度拉满容易“翻来覆去地想”，Step 5 想清楚就动手——token效率差在“想多久才动手”。</li>
+<li>【年轮 vs 螺旋】Step 5 把1300多笔交易画成同心弧像年轮，GLM 画成螺旋“最乱”——同一需求，审美直接分出高下。</li>
+<li>【抢跑不截图的17分钟】“so”最省是因为截图失败三次后不再检查——最便宜的成绩单，可能是少做了检查。</li>
+</ul>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点</h2>
+        <ul>
+<li><strong>激活参数小=更快更省</strong></li>
+<li><strong>原文引用</strong>：「激活参数更小，理论上就意味着能跑的更快更省」</li>
+<li><strong>案例还原</strong>：Step 5 是 MoE 架构、总参数16B、每次只激活2.7B；两个案例合计46分钟、2.77美元，而 GLM 5.4 近100分钟、13.71美元，Kimi 89分钟、3.7美元。背景是三家同为开源、同一 harness、同一需求，结果是 Step 5 最快最省。</li>
+<li>
+<p><strong>解读</strong>：做成本敏感的产品选型时，“激活参数”比“总参数”更值得盯。</p>
+</li>
+<li>
+<p><strong>算账脏活：口径比数字更重要</strong></p>
+</li>
+<li><strong>原文引用</strong>：「花呗消费你会记一次，然后还款的时候呢又会记一次，但这些呢不能让他重复去算」</li>
+<li><strong>案例还原</strong>：账单里有重复记账、已关闭订单、退款、余额宝转账等边界；四家封面数字都过关（Step 5、Kimi 均为14万6190.41元，与官方表头一致），GLM 是34块——因为一笔退款找不到原订单没扣。UP主判断这只是口径不同、无大问题。</li>
+<li>
+<p><strong>解读</strong>：所有数据类需求，先定口径再谈准确率，否则“对不上”无法归因。</p>
+</li>
+<li>
+<p><strong>可解释性：被排除的记录也要交代</strong></p>
+</li>
+<li><strong>原文引用</strong>：「被排除的393条记录，它单独导出一张表，每一条呢都写了排除的原因」</li>
+<li><strong>案例还原</strong>：Step 5 把排除记录单列成表；账单只覆盖1—11月，它按实际335天算日均436元，GLM 按365天平摊所以算少。UP主说公司对账时想查“哪一笔为什么被排除”，这张表非常有用。</li>
+<li>
+<p><strong>解读</strong>：给审计/财务场景做AI工具，输出“排除理由”比输出总数更能建立信任。</p>
+</li>
+<li>
+<p><strong>交付前自查是短板</strong></p>
+</li>
+<li><strong>原文引用</strong>：「改一个词虽然就能修复，但他交付前呢其实没有自己去发现，这算是他这次唯一的一个小bug」</li>
+<li><strong>案例还原</strong>：桑基图左边收入来源一列为空——数据字段是 amount，画图代码读的是 value，取不到数据；最后十秒里“九和四都是窗户拼字、手法太重复”。此外可疑交易识别上，Step 5 和 Kimi 只按金额大小、是否凌晨筛选，七笔一笔没抓到，而 GLM 七笔全抓到、“so”两笔。</li>
+<li>
+<p><strong>解读</strong>：评测模型别只看首屏惊艳度，要专门测“它会不会自己发现自己的错”。</p>
+</li>
+<li>
+<p><strong>运镜与动态是四家共同的天花板</strong></p>
+</li>
+<li><strong>原文引用</strong>：「需求里面要求的推拉摇移这些运镜啊，四家都没有能够真正地做出来」</li>
+<li><strong>案例还原</strong>：跨年任务要求最后十秒有运镜短片、每秒一镜头；Step 5 的3、2、1从镜头前掠过是最佳收尾，Kimi 烟花（26秒烟花线、金色垂柳压轴、江面倒影）最出彩，但数字基本都“贴在画面上的一层”，无人真正实现运镜。</li>
+<li><strong>解读</strong>：做AI生成网页/视频类需求时，把“镜头语言”列为验收硬指标，可区分创意与执行力。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <ul>
+<li><strong>盲测先行是低成本验证法</strong>：阶跃发布前用匿名代号“憨歌纪”让大家盲测，UP主上期盲测后的判断是“三家里面审美最好的一家”，揭晓后印证。这提示做新品调研可以“去品牌化盲测+事后揭盲”来降低品牌偏见。</li>
+<li><strong>评测设计可借鉴</strong>：同一 harness（拍agent极简设计）、同一份需求文档、同一份数据、思考强度拉满、一次生成——控制变量做得干净；同时记录时间、token、花费三类“成本指标”，不只看成品。用户研究里常犯的坑是只看结果不看过程，UP主恰恰靠看过程发现“so”截图失败三次后不再检查页面、轮次特别少，从而解释它为何最省。</li>
+<li><strong>口径陷阱提醒</strong>：账单里花呗重复记账、退款、余额宝转账等边界，用户口头说的“总支出”与系统口径不一致。做需求洞察时要先对齐口径，否则会把“口径不同”误判为“算错”。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <ul>
+<li><strong>“最低调的一家”本身就是叙事</strong>：UP主用“国产大模型里阶跃可能是最低调的一家”开场，配合“匿名代号盲测→身份揭晓”的发布节奏，形成悬念式传播路径，值得内容营销借鉴。</li>
+<li><strong>可引用的传播素材</strong>：Step 5 的“年轮封面”“321从镜头前掠过”被UP主明确称为四个里最喜欢；Kimi 的文案“钱的来处与去处”“收汁液”被单独点名。这说明“可被讲述的细节”比参数表更容易被UP主复述。</li>
+<li><strong>成本话术</strong>：“46分钟、2.77美元”“不到GLM的一半时间、约1/5的钱”是极强的对比式卖点；一句“用得起、等得起，才能天天在工作里使用”直接给出使用场景锚点。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <ul>
+<li><strong>账单分析的直接迁移</strong>：年度消费报告的算账难点（重复记账、退款冲抵、转账不算消费、可疑交易识别）正是电商对账/财务对账的日常。GLM“七笔全抓到”可疑交易 vs Step 5 和 Kimi“一笔没抓到”，说明按金额大小、是否凌晨这类简单规则筛选不够，需结合商品名与消费场景特征。</li>
+<li><strong>转化素材生产</strong>：跨年倒计时网页+可生成新年祝福分享图，是一条“活动页→分享图→社交传播”的完整链路，运营可直接用作节日活动模板需求；但要注意四家都没做出真正运镜，活动页的动态表现仍需人工兜底。</li>
+<li><strong>成本可控性</strong>：按次成本（案例一1美元、案例二1.77美元量级）与耗时（46分钟总量级）是评估“AI批量生成活动页”能否规模化的关键指标。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）</h3>
+          <p>本视频不涉及智能硬件，仅从“AI做前端/可视化交付物”的角度提供间接信号（以下为解读/推论）：
+- <strong>AI能真正发挥作用的阶段</strong>：一次性从需求文档到可运行网页（数据计算+设计+代码），且能额外产出“排除记录表”这类过程文档——说明AI在“原型/演示级交付”上已可用，成本可算（单任务1—2美元、半小时级）。
+- <strong>边界在哪</strong>：交付前自查缺失（桑基图字段读错、窗户拼字手法重复）、动态运镜做不出来、可疑交易识别规则想不全——这些“验收标准定义”和“场景常识”仍需人来做；UP主的判断“用得起等得起才能天天用”也提示：AI产出必须进入人的复核流程。
+- <strong>岗位信号</strong>：PM的价值从“会不会做”转向“能不能定义验收口径、能不能发现交付bug、能不能控制单次成本”。是否可类比到ID图→MD堆叠→电子设计demo，逐字稿没有证据，不能推断。</p>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录</h2>
+        <ul>
+<li>「改一个词虽然就能修复，但他交付前呢其实没有自己去发现，这算是他这次唯一的一个小bug」（中段）——点出AI交付最需要人补的那一环：自查。</li>
+<li>「Step 5快一个重要的原因呢是他不会陷入那种很冗长的这种思考……想清楚了之后呢就会直接动手，token效率高得多」（结尾段）——解释“又快又省”的机制，而非仅看结果。</li>
+<li>「前沿模型的能力啊，要用得起等得起，这样呢才能天天在工作里面去使用好了」（结尾）——给模型选型定了两个可操作的门槛：成本与等待时间。</li>
+</ul>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>正在为写代码/办公场景选型国产开源大模型的开发者与产品经理；关心“AI生成网页的审美与细节可靠性”、想借鉴一套控制变量横向评测方法的人；以及对年度报告类数据可视化需求感兴趣的设计与运营。8分钟能拿到四个模型在两个真实任务上的完整成本、bug与优劣对比，性价比很高。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
