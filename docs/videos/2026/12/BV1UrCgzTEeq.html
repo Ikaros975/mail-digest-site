@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>🚀本地部署：Strata让Qwen4-35B在3090消费级显卡上实现116 Tokens/s！告别传统模型部署方式！GPU显存、内存、SSD三层协同速度倍增</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>🚀本地部署：Strata让Qwen4-35B在3090消费级显卡上实现116 Tokens/s！告别传统模型部署方式！GPU显存、内存、SSD三层协同速度倍增</h1>
+      <div class="reader-meta">AI超元域 · 2026-12-06</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>一块3090显卡靠“显存+内存+SSD三层楼”塞下35B大模型，跑出116 tokens/s。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p><strong>背景：为什么要换推理方案</strong>
+UP主上期用llama.cpp和SGLang测试了Qwen4-35B-A3B（千问4-35B-A3B）的通用部署能力，但这款模型是MOE架构（总参数35B、每次推理只激活约3B参数），而Strata是专门为MOE模型做优化和适配的推理项目，因此本期改用Strata在RTX 3090上实测。</p>
+<p><strong>Strata是什么：不是量化版，是“分楼层住人”</strong>
+Strata是一个开源的本地AI运行环境，除了自己的推理引擎，还针对不同显存容量提供了三个模型包：compact约11.49GB（面向12–16GB显存）、balanced约22.64GB（面向24GB显存）、ultra约20.08GB（面向32GB及以上显存）。UP主特别提醒：这三个版本<strong>不是</strong>传统意义的2bit/4bit/6bit量化版，采用Strata自己的模型格式和权重精度配置，所以文件大小不能直接代表实际运行时显存占用；此外还要配套下载Qwen4的PLE文件（有Q4和Q8两种，默认Q4）。</p>
+<p><strong>核心机制：MOE的“专家分楼层”案例（本视频最关键的论点）</strong>
+为什么12GB显存的RTX 3060也能跑35B模型？因为MOE模型每次生成token并不需要全部专家参与计算。Strata把不同专家分配到三个存储层级：GPU显存放最常用的专家；显存放不下的放系统内存；内存也装不下的进一步从SSD读取。UP主明确纠正了一个易误解点：这不意味着35B模型只要3B参数对应的显存——完整的模型权重仍然要存储，只是不再要求全部同时驻留在显存中。这就是Strata降低本地部署门槛的主要原因。</p>
+<p><strong>测试配置与部署方式</strong>
+硬件：RTX 3090（24GB显存，正好对应balanced档位，选它是因为比12GB卡能用更高档模型、比32GB专业卡更有代表性）+ 64GB系统内存 + NVMe SSD 100GB空间。参数统一为：总上下文512K，最大输出32K，输入预算480K，DeepSeek harness在约464K时提前压缩历史对话以降低缓存内存占用，PLE用Q4。部署方式很“反传统”：不用手动配置，把仓库链接发给codex、Claude Code等AI agent让它自动部署即可，且支持Windows/Linux/macOS，无需换系统。</p>
+<p><strong>四个实测案例（完整过程与结果）</strong>
+1. <strong>问候测速</strong>：响应只用4秒，输出阶段平均116 tokens/s，上下文仅占2%（因设了512K窗口）。
+2. <strong>算法题</strong>：要求用Python查找某数是第几个质数、不得引入外部库。耗时1分41秒完成，输出阶段平均114 tokens/s；把代码发给ChatGPT打分得94分，UP主称该得分高于此前在其它显卡上用llama.cpp和SGLang推理的得分，排第一。
+3. <strong>动画生成</strong>：让模型制作完整的5秒艺术风格演变动画（该题此前在模型发布当天用官方API测过）。harness自动配置环境，生成速度平均111 tokens/s、缓存命中72%、消耗约200K tokens；等待约55分钟后完成，直接渲染成mp4，生成速度107 tokens/s、共消耗约340万token、上下文占27%。播放效果：有配乐，画面中的猫“看上去还是挺像”，基本实现了艺术发展史风格演变的要求；模型还<strong>额外</strong>输出了一份GIF版本（并未被要求），画面流畅。
+4. <strong>开发macOS原声音乐播放器</strong>：约1小时后完成，平均106 tokens/s、消耗约1000万tokens、上下文占32%。运行后播放器成功打开，内置合成的测试音乐可正常播放，专辑、歌手、播放列表页面均可打开，支持导入音乐和新建播放列表。UP主评价：效果比上次调用官方API用同款模型开发的还要好，“用3090能开发出这个效果真的是太出乎意料”。</p>
+<p><strong>关键结论</strong>
+Strata + balanced模型包让消费级24GB显卡在真实编程开发、动画生成、应用开发等任务上本地跑通35B级MOE模型，速度稳定在106–116 tokens/s区间，且部署可交给AI agent完成。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点</h2>
+        <ul>
+<li>【三层楼分专家】显存放常客、内存住次客、SSD当仓库——MOE每次只请3B个“专家”上班，35B的“员工名册”却一本不能少。</li>
+<li>【三个包裹对号入座】compact配12–16G、balanced配24G、ultra配32G+，显卡多大穿多大码。</li>
+<li>【文件大小≠显存占用】Strata的包不是2/4/6bit量化，看体积猜占用会踩坑。</li>
+<li>【部署外包给AI】仓库链接丢给AI agent，安装配置全代劳。</li>
+<li>【3090的意外之喜】106 tokens/s开发出的音乐播放器，比官方API版还好。</li>
+</ul>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点</h2>
+        <ul>
+<li><strong>MOE架构是低门槛的前提</strong></li>
+<li><strong>原文引用</strong>：「虽然拥有35B的总参数量，但是每次推理只激活大约3B参数」</li>
+<li><strong>案例还原</strong>：Strata利用这一特点把不同专家分到GPU显存、系统内存、SSD三层；显存放不下就下沉到内存，内存装不下再从SSD读——于是12GB显存的3060也被UP主点为“能运行35B模型”的例子。</li>
+<li><strong>解读</strong>：理解架构特性，才知道优化空间在哪，选型别只看参数量。</li>
+<li><strong>完整权重仍要存储，别误解“3B显存”</strong></li>
+<li><strong>原文引用</strong>：「完整的模型权重仍然需要存储，只不过不再要求他们全部同时驻留在GPU显存中」</li>
+<li><strong>案例还原</strong>：UP主在讲完三层调度后专门“泼冷水”纠正：不是35B模型只需3B参数的显存，只是不要求同时驻留显存。</li>
+<li><strong>解读</strong>：这是评估“我的机器能不能跑”时最容易算错的账。</li>
+<li><strong>模型包要按显存档位选，还要配PLE</strong></li>
+<li><strong>原文引用</strong>：「这三个版本主要针对不同的显存容量进行了优化」</li>
+<li><strong>案例还原</strong>：compact 11.49GB对应12–16GB、balanced 22.64GB对应24GB、ultra 20.08GB对应32GB+；且Qwen4还需PLE文件（Q4/Q8，默认Q4），下载时要一并考虑。</li>
+<li><strong>解读</strong>：一套“显卡→模型包→配套文件”的对照清单，直接照抄即可。</li>
+<li><strong>部署可以外包给AI agent</strong></li>
+<li><strong>原文引用</strong>：「我们只需要将相仓库链接发送给codex或者……让AI agent上帮我们自动部署和配置就可以」</li>
+<li><strong>案例还原</strong>：UP主为节省时间直接跳过部署演示，并说明支持Windows/Linux/macOS三系统，无需为装项目换操作系统。</li>
+<li><strong>解读</strong>：本地部署的门槛正在从“会配环境”变成“会提需求”。</li>
+<li><strong>实测性能与任务完成度</strong></li>
+<li><strong>原文引用</strong>：「模型输出阶段的平均生成速度是116 tokens每秒」</li>
+<li><strong>案例还原</strong>：四个任务速度分别为116、114、111/107、106 tokens/s；算法题ChatGPT打94分排第一；动画55分钟出片还附赠GIF；音乐播放器约1小时完成、消耗约1000万tokens且功能完整可播放。</li>
+<li><strong>解读</strong>：消费级卡跑大模型已从“能跑”进入“能干活”阶段。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <ul>
+<li><strong>新洞察</strong>：本视频本身是一次“分层适配”的示范——同一模型按显存档位切三档（compact/balanced/ultra），对应不同用户预算与设备，这是硬件侧的用户分群思维。</li>
+<li><strong>可借鉴方法</strong>：UP主选3090的理由（比12GB卡能上更高档、比32GB专业卡更有代表性）是典型的“代表性样本”选取逻辑，做竞品实测时可参考：不选极值，选主流。</li>
+<li><strong>被揭示的坑</strong>：UP主主动纠正“文件大小≠显存占用”“不是3B显存就够”，提示调研中不能拿规格表数字直接下结论，需实测验证。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <ul>
+<li><strong>营销思路</strong>：标题即卖点——“3090”“116 Tokens/s”“三层协同”三个数字/概念打包，是技术内容传播的典型钩子结构。</li>
+<li><strong>传播路径</strong>：用“上期llama.cpp/SGLang vs 本期Strata”的对比叙事建立连续性，把单期测评变成系列追更；用“ChatGPT打分94分排第一”“比官方API效果还好”制造可传播的比较性结论。</li>
+<li><strong>可研究手段</strong>：意外惊喜点（未要求却额外生成GIF）被特意放大讲述，是内容中天然的“口碑素材”。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <ul>
+<li><strong>运营策略参考</strong>：三档模型包对应三档显存，本质是“按用户设备分层供货”的SKU设计；配套PLE文件（Q4/Q8）则是“主件+配件”的关联购买逻辑。</li>
+<li><strong>转化路径启示</strong>：把部署环节交给AI agent、跨三系统免换环境，等于把“安装门槛”这一转化漏斗中的流失点直接砍掉——降低使用门槛就是提升转化。</li>
+<li><strong>用户旅程发现</strong>：UP主从“问候测速→算法题→动画→完整应用开发”逐步加难，是一条清晰的“能力证明阶梯”，可作为产品体验演示的脚本模板。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）</h3>
+          <ul>
+<li><strong>AI真正发挥作用的阶段（基于本视频）</strong>：视频中AI agent承担的是<strong>部署与配置</strong>（把仓库链接发给codex等自动部署），以及模型自身承担的<strong>代码生成、动画制作、应用开发</strong>。逐字稿未涉及ID设计、MD堆叠、电子设计demo等硬件环节，故不做延伸推断。</li>
+<li><strong>边界所在</strong>：UP主仍需人工完成硬件选择、参数统一（512K上下文/32K输出/PLE Q4）、任务设计与结果评判（把代码发给ChatGPT打分、亲自播放验收动画与播放器）——<strong>验收与判据在人手里</strong>。</li>
+<li><strong>岗位演变信号（解读/推论）</strong>：当部署可外包给AI agent、且跨三系统免配置，PM对“环境搭建”的依赖下降；而视频反复强调的“选对档位（按显存选模型包）、算清资源账（权重仍需存储）”提示：资源与配置的判断力反而更值钱。</li>
+</ul>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录</h2>
+        <ul>
+<li>「虽然拥有35B的总参数量，但是每次推理只激活大约3B参数」（中段）——一句话解释了MOE为何能被三层调度“拆开住”，是全片机制的钥匙。</li>
+<li>「完整的模型权重仍然需要存储，只不过不再要求他们全部同时驻留在GPU显存中」（中段）——最容易被误读的一点，记住它就不会算错显存账。</li>
+<li>「我们只需要将相仓库链接发送给codex……让AI agent上帮我们自动部署和配置就可以」（中段）——宣告本地部署进入“AI装AI”时代。</li>
+<li>「比我们上次通过调用官方API用千问四三十五B开发的效果还要好」（结尾）——用对比给本地消费级部署的价值一锤定音。</li>
+</ul>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>手里有24GB级（如3090）或12–16GB消费级显卡、想在本地跑Qwen4-35B-A3B做编程/创作/应用开发的玩家与开发者；以及想了解MOE模型三层存储调度原理、懒得手动配环境、打算让AI agent代劳部署的人。11分钟即可获得选包对照、参数配置与四个实测基准，性价比很高。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
