@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>🚀 AI Vision 0️⃣1️⃣ 开源发布：看清 Agent 的每一步</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>🚀 AI Vision 0️⃣1️⃣ 开源发布：看清 Agent 的每一步</h1>
+      <div class="reader-meta">沧海九粟 · 2026-12-08</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>给AI Agent装上“X光机”：看清每一次模型调用和工具执行，优化每一个决策。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p>本视频展示了蚂蚁集团开源的智能体（Agent）观测与诊断平台——AI Vision。视频核心围绕其0.6版本的核心功能进行了全面演示。</p>
+<p><strong>核心诉求：Agent黑盒的可视化与诊断</strong>
+视频指出，Agent的一次回答往往涉及复杂的内部过程（多轮模型调用、工具执行等），当结果不符合预期时，传统方式难以定位问题。AI Vision就是为了解决这一痛点而生，它致力于让Agent的执行过程变得“看得清、读得懂、改得好”。</p>
+<p><strong>核心功能一：全链路轨迹观测</strong>
+平台首先提供了从宏观到微观的观测能力。用户可以查看一个时间段内的“运行看板”，获得轨迹数量、错误率、总耗时、Token用量及费用等概览指标。例如，演示看板显示了一个3小时窗口内，共有9条轨迹，使用了1.62万Token，产生了约0.007美元的模拟费用。之后，用户可以筛选并查看每一条具体的执行“轨迹”，每条轨迹都包含了详细的输入、输出、总耗时和调用节点数。</p>
+<p><strong>核心功能二：多层次的过程透视</strong>
+对于单条轨迹，AI Vision提供了“调用树”和“增强视图”来进行深入分析。一个详细的案例被展示：在一个名为“Storage capacity forecast”（存储容量预测）的轨迹中，可以看到它调用了名为“retrieve_policy”的MCP工具来查询策略，但该调用耗时252ms并失败，随后系统自动重试并成功（76ms），最终完成了容量计算。点击失败的调用节点，可以直接看到具体的错误信息“504 Gateway Timeout: the Orion policy index exceeded its 250 ms retrieval deadline”，从而精确定位到超时问题。这就像一个拆解Agent工作步骤的“说明书”，让开发者看清每一步的执行细节。</p>
+<p><strong>核心功能三：对比分析与独立观测</strong>
+平台支持对历史轨迹进行“Trace对比”。演示中选择了耗时54ms的成功轨迹（A）和耗时336ms且包含失败重试的轨迹（B）进行对比。对比视图清晰地显示B轨迹总耗时增加了523.1%，并高亮出导致差异的失败节点（B3）。此外，平台还提供“独立观测”视图，可以跨轨迹分析特定MCP工具或技能（Skill）的全局表现。例如，观测到“storage_policy”服务在统计期间内有12次调用，错误率高达25.0%，P95延迟达到252ms，帮助开发者聚焦于问题频发的组件。</p>
+<p><strong>核心功能四：智能化的质量诊断</strong>
+视频最重要的部分是展示了AI Vision的诊断能力。它通过“诊断器”（可以是规则或基于LLM的评估器）来自动化评估Agent的运行质量。一个完整的案例得以展示：一个处理“Reconcile daily refunds”（复核每日退款）任务的Agent，生成了财务日报。
+- <strong>问题发现</strong>：平台从“异常案例列表”中识别出该轨迹存在问题，诊断器为“分区与总净收入核对”。
+- <strong>根源分析</strong>：开发者可以深入这条轨迹，并使用表达式（如 <code>spans[name:Reconcile daily refunds].attributes.langfuse.observation.output</code>）来精确提取Agent的最终输出文本。
+- <strong>诊断规则创建</strong>：视频演示了如何创建一个LLM诊断器。规则包含预设的核查指令（如检查是否包含结算日期、按区域列出净收入、单位为分），并通过占位符动态绑定轨迹的输入和输出内容给LLM进行判断。
+- <strong>效果验证</strong>：应用诊断规则后，平台展示了“修复前”与“修复后”的质量对比。在“修复前”的一个时间段（08:25-09:05）内，12条轨迹中有4条被诊断为异常；而在“修复后”的时段（09:25-10:05），9条轨迹中异常数为0，质量分趋势也从波动提升至稳定高位。这证明了诊断平台能有效指导优化，并持续监控改进效果。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点</h2>
+        <p>【Agent X光机】透视Agent内部执行的一次模型调用、一个工具动作，像看X光片一样清晰定位病灶（耗时、错误）。
+【轨迹显微镜】不仅能筛选整条轨迹，还能深入单个调用节点，放大查看参数、耗时和具体错误信息，实现精细化诊断。
+【诊断质检员】用规则和AI替代人工，自动给Agent的回答“打分”，发现不合规之处（如：财务日报是否缺少核心要素），并追踪修复效果。</p>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点</h2>
+        <ul>
+<li><strong>要点标题：从宏观看板到微观节点，层层下钻的观测体系</strong></li>
+<li><strong>原文引用</strong>：「看得清 轨迹筛选 先筛整条轨迹 用耗时、总 Token 缩小范围 再筛内部调用 找出一次运行里的慢调用」</li>
+<li><strong>案例还原</strong>：平台首先展示包含9条轨迹的宏观看板，用户可以筛选出“耗时 ≥ 100ms”的5条慢轨迹，再筛选出其中“总 Token ≥ 2K”的3条。点击其中一条耗时336ms的轨迹，进入调用树视图，进一步筛选节点发现一个耗时252ms且失败的<code>retrieve_policy</code>工具调用。这实现了从群体到个体，从整条执行链到单个故障点的精确定位。</li>
+<li>
+<p><strong>解读</strong>：为Agent开发者提供了标准化的根因分析路径，避免在海量日志中盲目搜索，极大提升调试效率。</p>
+</li>
+<li>
+<p><strong>要点标题：基于执行轨迹的“回放”与对比，定位性能差异</strong></p>
+</li>
+<li><strong>原文引用</strong>：「失败与重试 B3 耗时 252 ms 后失败， B5 的重试成功。」</li>
+<li><strong>案例还原</strong>：在Trace对比功能中，将一条54ms的成功轨迹（A）与一条336ms的轨迹（B）进行并排对比。对比视图清晰显示B轨迹多耗时282ms，并通过时间轴高亮出B轨迹中失败的B3节点（耗时252ms）和后续重试成功的B5节点。这种对比直接揭示了性能瓶颈和重试机制的作用。</li>
+<li>
+<p><strong>解读</strong>：帮助开发者通过A/B对比理解不同执行路径（或不同版本Agent）的差异，是优化Agent逻辑和性能的强力工具。</p>
+</li>
+<li>
+<p><strong>要点标题：可编程的自动化质量评估，将业务规则融入运维</strong></p>
+</li>
+<li><strong>原文引用</strong>：「诊断逻辑：你负责复核财务日报的交付质量。请依据用户要求，检查日报是否写明结算日期、按区域列出净收入、单位为分。&hellip;缺任一项时给出 bad 并指出缺项，全部满足时给出 good。」</li>
+<li><strong>案例还原</strong>：视频详细演示了如何创建一个LLM诊断器来检查财务日报Agent的输出。开发者编写一条Markdown指令作为评估标准，并利用表达式（<code>{{spans[name:Reconcile daily refunds].attributes.langfuse.observation.input/output}}</code>）将具体轨迹的输入、输出内容动态注入给LLM模型进行判断。创建后，该规则成功发现了一些异常轨迹，并在Agent代码修复后，异常轨迹数从4/12降为0/9。</li>
+<li><strong>解读</strong>：这标志着Agent运维从手动检查进入自动化、标准化质量评估阶段，尤其适用于对输出格式、合规性有严格要求的企业级场景。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <ul>
+<li><strong>新洞察</strong>：视频揭示了在Agent开发/应用的复杂场景下，用户（开发者）的<strong>核心痛点已从“功能实现”转向“过程观测与调优”</strong>。用户研究需要深入到Agent执行链的内部逻辑，理解开发者对可观测性的真实需求层次：从基础的运行状态（成功/失败），到成本耗费（Token、费用），再到复杂的逻辑校验（输出质量）。</li>
+<li><strong>具体调研方法</strong>：可以借鉴AI Vision的<strong>“轨迹对比”</strong> 方法，用于竞品分析或用户A/B测试。让用户同时观察两个不同版本Agent处理同一任务的全过程，收集他们对执行路径、效率、可靠性的主观反馈，这种可视化对比能获得更深度的洞察。</li>
+<li><strong>揭示的用户研究坑</strong>：<strong>仅关注最终输出结果是不够的</strong>。视频案例显示，即便Agent最终给出了正确答案（预留300 GiB），其过程也可能存在失败重试，导致性能低下。用户研究必须关联过程指标（耗时、调用次数、失败率）与结果质量，才能全面评估体验。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <ul>
+<li><strong>新营销思路</strong>：AI Vision的案例展示了 <strong>“开源+企业级可观测性”</strong> 的强有力营销组合。对于复杂的技术产品（如Agent平台），<strong>将“降低使用复杂度”和“赋能开发者”</strong> 作为核心卖点。可以制作类似本视频的深度产品演示，通过真实、完整的故障排查案例，直观展示产品如何解决高级用户（如技术负责人、运维工程师）的核心痛点。</li>
+<li><strong>值得研究的传播路径</strong>：视频采用的是<strong>“功能深度演示”</strong> 而非概念宣导。营销内容可以围绕具体场景（如“如何降低Agent的API调用成本？”、“如何确保客服Agent的回复符合规范？”）展开，提供端到端的解决方案视频或图文教程，直接吸引有明确问题的目标开发者，并通过开源社区获取反馈和建立信誉。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <ul>
+<li><strong>运营策略参考</strong>：虽然视频主题是技术平台，但其<strong>“数据看板-明细列表-单点诊断”</strong> 的分析框架，完全适用于电商的<strong>用户行为分析或订单履约分析</strong>。例如，宏观看板对应GMV、转化率；轨迹列表对应每笔订单的完整流转记录（浏览-加购-支付-配送）；调用树则对应订单在仓库、物流等各环节的处理节点和状态，可以快速定位履约延迟的环节。</li>
+<li><strong>用户旅程新发现</strong>：AI Vision对<strong>“重试”机制</strong>的观测（工具调用失败后自动重试并成功）对电商的<strong>容错设计</strong>有启发。例如，在支付环节，如果某次支付网关调用失败，系统是否有智能重试或切换备用渠道的机制？这种内部过程的透明化和可优化，对提升最终成交率至关重要。运营可以提出需求，让技术团队借鉴此类可观测性框架来监控和优化关键交易链路。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）</h3>
+          <p>本视频虽非直接关于智能硬件，但其核心思想——<strong>对复杂、非确定性系统进行全链路追踪与诊断</strong>——为AI时代的智能硬件PM带来了关键启示。</p>
+<ul>
+<li><strong>AI的作用阶段</strong>：AI Vision本身<strong>就是AI在“调试与验证”阶段的强大工具</strong>。对于集成了Agent能力的智能硬件（如AI音箱、家庭机器人），PM可以使用类似平台来观测硬件上Agent的每一次感知、决策、执行动作。例如，分析一次语音指令失败，是因为语音识别错误（模型调用问题），还是执行打开空调的指令时网络超时（工具调用问题）。</li>
+<li><strong>AI的边界</strong>：AI可以帮助PM进行<strong>过程监控和问题初步归因</strong>，但<strong>根本的硬件问题（如传感器失灵、机械结构卡顿）和核心逻辑优化</strong>仍需PM亲自处理。AI能指出“在执行‘抓取’动作时，机器视觉模块调用延时过高”，但如何优化视觉算法或调整机械臂控制参数，仍需PM协同硬件、软件工程师解决。AI是优秀的“诊断助手”，而非“维修工程师”。</li>
+<li><strong>岗位职责演变信号</strong>：智能硬件PM将需要具备 <strong>“AI可观测性”思维</strong>。职责不仅是定义功能，还要定义如何度量、追踪和调试这些AI驱动的功能。PM需要像定义硬件性能指标（如续航、温度）一样，定义AI行为的性能指标（如意图理解准确率、任务完成耗时、异常决策路径），并推动在开发流程中集成相应的观测与诊断工具。这体现了PM职责向数据驱动、全链路质量负责人方向的演变。</li>
+</ul>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录</h2>
+        <ol>
+<li><strong>「失败与重试 B3 耗时 252 ms 后失败， B5 的重试成功。」</strong>（视频中段，Trace对比环节）<ul>
+<li><strong>为什么值得记住</strong>：这句话是一个微观案例的完美总结，它简洁有力地展示了可观测性平台的核心价值——不仅看到失败的结果，更能清晰地揭示系统内置的容错机制（重试）及其效果，为优化提供确切依据。</li>
+</ul>
+</li>
+<li><strong>「看得清，读得懂，改得好。」</strong>（视频结尾，产品Slogan）<ul>
+<li><strong>为什么值得记住</strong>：这九个字层层递进，精准概括了AI可观测性平台的终极目标。从“看清楚现象”（可观测），到“理解问题原因”（可诊断），最终实现“有效改进”（可优化），构成了一个完整的问题解决闭环。</li>
+</ul>
+</li>
+</ol>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p><strong>AI应用开发者、大模型Agent架构师、技术负责人/运维工程师</strong>，以及任何希望深入了解如何有效监控、调试和优化复杂AI智能体系统的技术人员。如果你或你的团队正在被Agent的“黑盒”问题困扰，此视频系统地展示了一套成熟的解决方案，极具启发和实用价值。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
