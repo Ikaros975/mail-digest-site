@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>跟着吴恩达学Agent Harness Engineering (2)</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>跟着吴恩达学Agent Harness Engineering (2)</h1>
+      <div class="reader-meta">AI转型迪迪 · 2026-12-13</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>用Agent“缰绳”工程复用核心逻辑，快速构建不同业务的智能助手原型。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容（视频约4分16秒）</h2>
+        <p>本期视频承接上期，深入探讨了如何构建一个通用的Agent执行框架。核心观点是：尽管不同业务领域的助手（如文件整理、编程、客服）功能差异巨大，但其底层运行逻辑可以抽象为“模型决策-程序执行”的循环。因此，我们可以设计一个可复用的“缰绳”框架，通过更换指令和工具集，快速为不同任务构建出可运行的Agent原型。</p>
+<p>视频介绍了三个典型Agent案例来说明其通用性。<strong>案例一：文件整理助手</strong>，它接受用户指令，分析文件内容，并通过调用工具（如查看目录、创建子目录、移动文件）自动完成分类整理。<strong>案例二：编程助手</strong>，它能读取代码，运行命令，检查结果，并在出错时修改代码并再次执行，形成一个调试循环。<strong>案例三：客服助手</strong>，它拥有查询订单、查询物流等工具，并能执行如退款、取消等敏感操作，但视频重点指出，这类有后果的操作需要设计不同的权限和审批流程，这是设计时必须考虑的。</p>
+<p>随后，视频引入了一个更具体的<strong>“起域名”案例</strong>，生动展示了如何拆解任务并设计工具链。这个任务是“为一个讲AI的网站找一个创意域名”。第一步，Agent（模型）的工作是发挥创意，生成十个备选域名。但它不知道哪些域名可用。第二步，程序为Agent提供<strong>查询域名可用性的工具</strong>。Agent会使用这个工具，逐个检查自己生成的域名是否被占用，最终生成一份<strong>真正可供用户购买的候选清单</strong>。这个案例清晰地说明了设计Agent时需要想清楚：哪些是模型的创意/分析工作，哪些是必须依赖外部工具的真实世界操作。</p>
+<p>最后，视频介绍了一个使用<strong>OpenAI Workbench Harness Builder</strong>构建文件整理助手的<strong>演示过程</strong>。整个过程是：先为该编程助手安装特定的构建技能，然后通过一段详细的提示词描述该应用应如何运行（用户输入目录，点击整理按钮，程序将文件集中并分类），该提示词还列出了所需工具，最终生成了一个可执行的原型界面，并能观测到每次工具调用。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点（3-5条）</h2>
+        <p>【<strong>决策与执行的“二人转”</strong>】模型是大脑，负责“想”（决策下一步）；程序是手脚，负责“做”（执行工具）。循环往复，任务自动完成。
+【<strong>工具是Agent的“瑞士军刀”</strong>】Agent本身不会查域名、看物流，但它可以调用你给的“工具刀片”，从而拥有现实世界的能力。
+【<strong>业务大不同，骨架可复用</strong>】文件、代码、客服，看似风马牛不相及，但背后“模型决策-程序执行”的核心骨架是一致的，换个“皮”（指令和工具）就能快速搭建。
+【<strong>设计先于编码，权限大于功能</strong>】当工具涉及退款或删除等有后果的操作时，在设计阶段就要思考权限与审批流程，不能仅满足于功能可实现。</p>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点（3-6条）</h2>
+        <ul>
+<li><strong>要点标题</strong>：Agent核心运行模式的抽象与复用</li>
+<li><strong>原文引用</strong>：「他的业务差异非常的大，但是其实基本上动作都是一样的，模型呢根据指令和工具去返回下一步应该做什么程序呢，是去决定去执行」</li>
+<li><strong>案例还原</strong>：视频列举了文件整理助手、编程助手和客服助手三个案例。虽然它们处理的业务（整理文件、调试代码、处理客诉）完全不同，但它们的行动模式都是：接收用户或环境信息→模型根据指令和可用工具（如移动文件、运行命令、查询订单）决定下一步行动→程序执行该行动→将结果返回模型，进入下一轮决策。</li>
+<li>
+<p><strong>解读</strong>：这个抽象让开发者可以摆脱为每个应用重写底层逻辑，专注于业务指令和工具集的设计，极大提升开发效率。</p>
+</li>
+<li>
+<p><strong>要点标题</strong>：任务拆解：厘清模型工作与外部工具调用</p>
+</li>
+<li><strong>原文引用</strong>：「起名字呢是模型的工作确认可以用，得用到外面的一些工具」</li>
+<li><strong>案例还原</strong>：以“为AI笑话网站起域名”为例。第一步（模型工作）：让模型发挥创意，生成十个备选域名。第二步（工具调用）：赋予模型一个查询域名可用性的外部工具。模型用这个工具逐一检查备选名单，排除已被占用的，最后输出一份真正可用的域名清单给用户。</li>
+<li>
+<p><strong>解读</strong>：设计Agent时，必须清晰划分纯智力型任务（模型擅长）和涉及现实世界交互或验证的任务（需外部工具），这是构建有效Agent的关键。</p>
+</li>
+<li>
+<p><strong>要点标题</strong>：工具权限与后果管理是设计关键</p>
+</li>
+<li><strong>原文引用</strong>：「查订单和退款，这两个是后果不同的，即便都可以做成工具，那两者呢是需要给到不同的权限以及不同的审批」</li>
+<li><strong>案例还原</strong>：视频以客服助手为例说明。查询订单信息和执行退款操作，虽然都是Agent可以调用的工具，但后者会造成实际的经济损失或业务变更。因此，在设计时必须预设不同的权限控制和安全审批流程，不能简单地将二者等同视之。</li>
+<li><strong>解读</strong>：在赋予Agent强大工具能力的同时，必须前置考虑安全与风控，工具的“威力”越大，设计的权限管控就越重要。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察（重点！）</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <p>从这个视频中，对市场调研、用户研究、竞品分析、需求洞察等角色：
+- 提供了一种新的需求分析框架。在思考产品或功能需求时，可以借鉴“模型工作 vs. 工具调用”的二分法。这有助于更清晰地梳理用户需求中，哪些是信息处理与分析（可由AI承担），哪些是必须与特定系统或现实交互的动作（需集成工具或人工流程）。
+- “权限与后果管理”提示用户研究员，在调研用户对智能助手的需求时，不仅要关注其“能做什么”，更要深挖其对“敏感操作”的接受度、信任机制和审批预期，这些隐性需求可能决定产品的成败。</p>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <p>从这个视频中，对品牌策略、内容营销、增长运营等角色：
+- Agent快速构建原型的演示过程（一段提示词生成界面）本身就是一个极佳的<strong>技术营销</strong>案例。它展示了产品的强大易用性，可以制作类似的演示视频，作为吸引开发者、体现产品技术实力的素材。
+- “AI笑话网站域名生成器”案例展示了一种<strong>互动营销</strong>的可能性。可以设计类似的、基于Agent的趣味互动工具（如生成品牌相关口号、设计创意等），并将其过程可视化，作为吸引用户参与、传播品牌的手段。</p>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <p>从这个视频中，对电商运营、渠道管理、用户转化等角色：
+- 客服助手的案例直接对应了<strong>智能客服场景</strong>。视频强调了在集成查询、退款等功能时，必须设计分层权限。这启示电商运营在与技术团队沟通客服机器人需求时，应明确提出不同操作（咨询、退货、补偿）需要不同级别的自动化和审核流程，平衡效率与风险。
+- Agent“决策-执行”循环是一个理想的<strong>自动化流程引擎</strong>模板。可以思考将一些复杂的运营SOP（如活动配置审核、异常订单处理）拆解成标准化步骤，让Agent辅助决策，再由系统或人工执行关键操作，提升运营自动化水平。</p>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）【选填，如有相关内容则必填】</h3>
+          <p>结合视频内容：
+- <strong>AI目前能在智能硬件PM的哪个阶段真正发挥作用？</strong> 视频中Agent的核心作用是<strong>任务拆解与流程编排</strong>。对于智能硬件PM，AI Agent可以在<strong>产品定义与原型验证前期</strong>发挥作用。例如，PM可以用自然语言描述一个产品概念和功能逻辑（类似于视频中用提示词描述文件整理助手如何运行），AI可以基于此快速生成一份交互流程图、功能点列表，甚至模拟用户使用场景，帮助PM快速梳理和验证想法的完整性。
+- <strong>AI的边界在哪里，哪些事情PM仍然必须亲自做？</strong>
+    - <strong>AI的边界</strong>：在于对物理世界的深刻理解、复杂工程权衡（如ID美观度 vs. MD堆叠难度 vs. 成本）、供应链现实、硬件可靠性要求、以及涉及安全合规的审批决策。AI可以生成概念草图或评估一些简单参数，但无法替代PM在ID→MD→电子设计整个链条中，基于经验、成本和可制造性进行的综合决策与推动。
+    - <strong>PM必须亲为的</strong>：跨部门（工业设计、结构、电子、供应链）的沟通协调、基于工程反馈的方案调整、关键元器件选型决策、定义硬件测试标准、管理项目风险与进度。尤其是视频强调的“权限与审批”环节，在硬件开发中涉及大量<strong>设计评审（DR）</strong>，必须由PM组织和主导。
+- <strong>有没有具体的工具、流程变化或岗位职责演变的信号？</strong> 信号是：PM需要掌握与<strong>AI协作定义产品</strong>的新技能。未来，撰写清晰、无歧义的“产品需求提示词”（用于驱动Agent协助分析）可能成为一项基础能力。职责上，PM将更多地从“手动绘制线框图、写冗长PRD”中解放出来，更专注于<strong>定义核心体验、判断AI生成方案的优劣、并推动其在工程上的落地</strong>，成为人与AI协作的“总导演”和监督者。</p>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录（2-5条）</h2>
+        <ol>
+<li>「他的业务差异非常的大，但是其实基本上动作都是一样的」（中段）。这句话是视频的核心论点，用最直白的语言点出了Agent框架可复用的本质，是理解后续所有案例的基础。</li>
+<li>「所以每一次调用工具的时候，你都需要去思考，背后你是需要去怎么样设计这个工作的」（中段）。这句话将技术实现提升到了设计哲学层面，提醒开发者工具调用不仅是功能实现，更承载了业务逻辑、权限与安全设计。</li>
+</ol>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>该视频非常适合<strong>想快速上手构建AI应用原型的开发者、对Agent设计模式感兴趣的产品经理</strong>。通过观看本视频，开发者可以理解如何抽象通用框架来加速开发；产品经理则可以学习如何结构化地思考和描述一个AI驱动的功能流程，从而更好地与技术团队沟通。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
