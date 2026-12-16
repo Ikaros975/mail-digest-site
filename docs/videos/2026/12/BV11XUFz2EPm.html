@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>🚀 AI Vision 0️⃣2️⃣ 0.7 发布：Trace 自主清理与诊断溯源</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>🚀 AI Vision 0️⃣2️⃣ 0.7 发布：Trace 自主清理与诊断溯源</h1>
+      <div class="reader-meta">沧海九粟 · 2026-12-15</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>AI Vision 0.7版本发布，核心在于赋予用户自主管理数据、强化诊断溯源能力、优化交互与扩大生态接入。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p>视频介绍了开源Agent观测诊断平台“AI Vision”0.7版本的核心更新，主要围绕四大方向：自主清理轨迹数据、打通观测诊断与溯源、体验精修和接入生态扩展。</p>
+<p><strong>第一部分：自主清理轨迹数据。</strong> 背景是团队长期运行Agent会产生大量废弃测试、临时实验和过期对话数据，过去用户难以自助清理，会持续占用存储空间。0.7版本的核心是开放了原生轨迹删除接口，将数据生命周期的管理权交还给用户团队。具体案例是：管理员可以按需为特定Agent授权删除权限，用户可以先按绘画导出候选清单进行核对，然后分批提交删除。如果系统正忙会提示稍后重试，如果误操作涉及其他Agent的记录，则整批操作会被拒绝。删除后，新查询立即不再返回被删除的轨迹，底层存储空间则由后台逐步回收。这让团队摆脱了数据冗余的困扰。</p>
+<p><strong>第二部分：观测诊断与溯源链路增强。</strong> 这是本次更新的重点，核心在于形成一个“观测-诊断-溯源”的完整闭环。视频用一个“真实的订单超卖排查任务”案例来说明。过去查看复杂轨迹（如86个节点）时容易因响应超限打不开，现在0.7版本先加载调用树骨架，用户可以点击标红的“并发单侧失败”节点，右侧立刻按需拉取详细的报错堆栈与参数，并补全多类型模型的token统计。系统质量把关方面，用户可以直接在轨迹页点击运行诊断，选定检查项或配置定时任务。评估完成后进入质量看板，可以查看综合得分、四维指标和多日质量趋势曲线，方便追踪波动。此次更新还重点修复了诊断体验：任务选择器直接显示检查项名称，执行历史完整分页且重置筛选时“不再丢掉批次”，对于跳过的检查会标明“缺少交付证据”和“核对建议”。最关键的是实现了 <strong>“双向溯源”</strong>：在质量看板点击“查看原始Trace”可直接跳回原轨迹的特定位置；在原轨迹中点击“查看绘画”，能展开前后三轮完整对话与token明细，看清问题前因后果；在原轨迹页点击“诊断历史”，也能直接查看历次检查结论。这构成了一个高效的排查闭环。</p>
+<p><strong>第三部分：细节体验增强。</strong> 为了让用户更清晰地了解Agent行为，新版Skill详情页去除了干扰项，清晰展示了技能描述、入口路径和版本历史。系统会自动去重失败的技能手册读取记录（如“手册没读成功，成功调用即为零次重复读取”），让账本更干净。常绘画的时长和token显示格式改为紧凑可读，输入消息默认最新排最前，但保留了可按最早消息排序的开关。版本更新页直接提示“新版0.7按当前部署方式展开升级指南”，使准备和升级过程更顺手。</p>
+<p><strong>第四部分：接入生态扩展。</strong> 为让不同工作环境的用户都能方便接入，0.7版本新增了对Windows电脑的原生支持（Codex命令行和桌面端），无需再绕道WSL2。在Agent生态方面，新增了对Mini Max Code的测试版支持。用户按向导安装插件并完成授权后，即可将轨迹与绘画采集纳入同一空间，进行统一观测和诊断。此外，对于多个Agent共用同一Power Context记忆服务的情况，页面现在直接展示共享服务视图，点击可独立查看命中率和延迟，不再与单个Agent的数据混淆。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点（3-5条）</h2>
+        <p><strong>【数据看门狗】</strong> 给你数据删除的“钥匙”，但锁由管理员掌管——团队自主清理历史轨迹，后台默默回收存储盘。
+<strong>【双向溯源穿梭机】</strong> 在“质量看板”和“原始轨迹”间一键跳转，像侦探一样顺藤摸瓜，看清问题的完整前因后果。
+<strong>【体验微雕师】</strong> 将Skill详情、时长显示、消息排序等细节精修打磨，追求“紧凑可读、一目了然”的操作爽感。
+<strong>【生态连接器】</strong> 打破环境壁垒（如原生支持Windows），拥抱新伙伴（如接入Mini Max Code），让观测网络越织越大。</p>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点（3-6条）</h2>
+        <ul>
+<li><strong>要点标题：赋予用户数据生命周期自主权</strong></li>
+<li><strong>原文引用</strong>：「把数据生命周期真正交还给团队」</li>
+<li><strong>案例还原</strong>：针对团队长期运行Agent产生的废弃测试、临时实验等数据占用存储的问题，0.7版本开放了原生轨迹删除接口。管理员可按Agent授权删除权限，用户可先导出清单核对再分批提交。系统会处理并发请求（正忙则提醒，误删其他Agent数据则整批拒绝），删除后新查询即刻生效，存储由后台逐步回收。</li>
+<li>
+<p><strong>解读</strong>：这解决了SaaS工具中用户对自身数据“有去无回”的痛点，提升了团队的资源管理效率和成本控制意识。</p>
+</li>
+<li>
+<p><strong>要点标题：构建观测-诊断-溯源的完整闭环</strong></p>
+</li>
+<li><strong>原文引用</strong>：「观测诊断溯源形成闭环」</li>
+<li><strong>案例还原</strong>：通过一个订单超卖排查的真实任务展示。在86个节点的复杂轨迹中，新版先加载骨架，点击失败节点可动态拉取堆栈和参数。在轨迹页可直接运行诊断，结果在质量看板以分数、指标和趋势曲线呈现。关键实现“双向溯源”：从质量看板可跳转回原始轨迹定位问题点；从原始轨迹可展开前后绘画对话看前因后果，或查看该轨迹的所有诊断历史。</li>
+<li>
+<p><strong>解读</strong>：极大提升了复杂Agent任务排障的效率，将离散的监控信息串联成可追查、可归因的分析链路。</p>
+</li>
+<li>
+<p><strong>要点标题：生态接入的便捷性与统一性</strong></p>
+</li>
+<li><strong>原文引用</strong>：「即可采集轨迹与绘画纳入同一空间，统一观测和诊断」</li>
+<li><strong>案例还原</strong>：为方便使用Windows公司电脑的用户，0.7版本使Codex命令行和桌面端能原生接入，无需WSL2。同时，新增对Mini Max Code的测试版支持，用户只需按向导安装插件并授权，就能将其产生的轨迹与绘画纳入AI Vision的同一空间进行管理。</li>
+<li><strong>解读</strong>：降低了用户的使用环境门槛，并通过统一平台整合多来源的Agent数据，有利于团队建立一致的观测标准。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <ul>
+<li><strong>新洞察/方法论</strong>：视频本身是优秀的产品更新日志范本，展示了如何从具体、恼人的用户痛点（如数据无法自助清理、大轨迹打不开）出发，定义产品迭代方向。这启示调研者应重点收集用户在日常操作中“卡住”、“绕路”、“无法自助”的细节。</li>
+<li><strong>具体调研方法</strong>：可借鉴其“真实任务排查”案例展示法。在验证产品功能价值时，用一个有起承转合的用户故事（如排查订单超卖）来演示全流程，比罗列功能点更有说服力。</li>
+<li><strong>揭示的坑</strong>：揭示了工具类产品忽视“数据出口”和“生命周期管理”的坑。用户研究不仅应关注功能“能否用”，还要关注“用过之后”的数据处理负担和自主权。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <ul>
+<li><strong>新营销思路与案例</strong>：视频采用清晰的功能模块划分（四大方向）和“痛点-解决方案”的叙述结构，是面向技术决策者（如团队Leader、运维）的极佳内容营销素材。案例中的“订单超卖排查”场景，精准切入了电商、金融等高并发业务团队的核心关切。</li>
+<li><strong>值得研究的传播路径</strong>：视频结尾提到“直接把仓库地址发给能执行命令的AI助手，让他按文档帮你部署”，这是一种新颖的、基于AI助手的“零摩擦”转化路径探索，鼓励技术用户通过最习惯的方式（与AI对话）启动体验。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <ul>
+<li><strong>运营策略参考</strong>：视频中作为核心案例的“订单超卖排查”，直接关联电商核心风控场景。这启示电商运营和技术团队，在引入Agent处理库存、订单、风控等复杂逻辑时，必须配备像AI Vision这样的观测诊断工具。否则，一旦出问题，将是“黑箱”状态，难以快速定位。</li>
+<li><strong>转化路径新发现</strong>：对于电商领域的技术工具采购决策，决策者最看重排障效率和问题溯源能力。营销材料应像本视频一样，用贴近业务的高频故障场景（如超卖、卡券并发）来演示产品的溯源闭环能力，这比单纯讲技术参数更有效。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）</h3>
+          <p>视频内容虽不直接涉及硬件，但其核心思想——“增强对复杂系统的观测、诊断与溯源能力”——对AI时代的智能硬件PM有深刻映射启示。
+- <strong>AI目前能发挥作用的阶段</strong>：在<strong>智能硬件产品开发与运维的“诊断溯源”阶段</strong>，AI能发挥类似AI Vision的作用。例如，当搭载复杂AI Agent的硬件（如智能家居中枢、服务机器人）出现行为异常时，AI可以辅助PM和工程师进行日志分析、轨迹回放、根因定位，快速判断是算法问题、传感器数据问题还是执行器指令问题。
+- <strong>AI的边界与PM的必须工作</strong>：AI可以高效<strong>分析</strong>和<strong>呈现</strong>问题链路（如“双向溯源”），但<strong>定义“什么是问题”</strong>、<strong>设定诊断的维度和标准</strong>（如质量看板中的“四维指标”），以及<strong>基于诊断结果做出关键的硬件设计或算法策略调整</strong>，仍需PM凭借对用户体验、硬件限制和业务逻辑的深度理解来主导。AI是强大的诊断副驾，但PM仍是握着方向盘、决定目的地的司机。
+- <strong>职责演变信号</strong>：未来智能硬件PM可能需要掌握或协同使用这类“AI观测平台”工具，其职责将从管理硬件功能交付，扩展到管理“硬件+嵌入式AI”整个系统的<strong>可观测性（Observability）</strong>。确保硬件中的AI行为是透明、可追溯、可调试的，将成为PM的核心竞争力之一。</p>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录（2-5条）</h2>
+        <ul>
+<li>「把数据生命周期真正交还给团队」（视频中段）—— 这句话精准提炼了赋予用户数据自主权的产品哲学，是区别于许多“只进不出”的SaaS工具的核心价值主张。</li>
+<li>「观测诊断溯源形成闭环」（视频中段）—— 这是对产品核心能力最凝练的总结，三个词构成了一个强大的价值闭环，易于记忆和传播。</li>
+<li>「可以直接把仓库地址发给能执行命令的AI助手，让他按文档帮你部署并验证即可」（视频结尾）—— 这句话极具时代感，展示了产品如何无缝融入AI时代开发者全新的工作流（与AI助手协作），降低了体验门槛。</li>
+</ul>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p><strong>AI应用开发者、Agent项目团队负责人、运维工程师</strong>。如果你正在开发或管理复杂的AI Agent应用，并苦于其“黑箱”运作、难以调试和排障，这个视频展示的工具迭代思路和具体能力将为你提供直接的解决方案参考和效率提升路径。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
