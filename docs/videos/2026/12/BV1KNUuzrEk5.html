@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>别再追AI模型了，未来真正拉开差距的是Harness</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>别再追AI模型了，未来真正拉开差距的是Harness</h1>
+      <div class="reader-meta">清华姜学长 · 2026-12-15</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>别再盲目追新AI模型，构建你的专属“驾驭套件”（Harness）才是未来个人和组织的核心竞争力。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p>视频的核心观点是，在AI模型能力普遍提升的背景下，个人和组织间的差距将不再取决于使用了多“聪明”的模型，而取决于能否围绕模型构建一套持续迭代的工作系统——即“Harness”。</p>
+<p><strong>第一部分：从模型崇拜到系统思维</strong>
+背景是AI模型近年发展迅猛，能力呈阶梯式跃迁，例如GPT、Gemini、Claude等模型让很多创意和技术实现变得简单。但作者指出一个关键问题：尽管模型如此强大，用户仍很难放心地将完整工作交给AI。例如，让AI写一份公司方案，它可能写得专业但脱离公司实际，且下一次生成类似的文案又需重新解释。其根本原因在于，模型并不了解用户的特定工作环境、经验和判断标准。解决之道就是构建Harness，即围绕AI模型搭建的工作系统，它定义了AI可以使用的工具、读取的知识、遵守的规则以及完成任务后的检查与纠错机制。这个系统能将通用模型转变为真正能帮用户干活的“智能体”。</p>
+<p><strong>案例：OpenAI的软件项目</strong>
+UP主引用了一个关键案例来说明Harness的价值。OpenAI曾用Codex完成一个软件项目，五个月后代码量达到百万级，且工程师没有手写一行源代码。那么工程师在做什么？他们在为AI准备文档、设计工作环境、制定交付规则、搭建自动化测试系统。因为AI写完代码后，需要知道代码能否运行、功能有无问题，以及发现问题后如何修正。这些工程师投入大量时间构建的，正是视频中强调的Harness，而非模型本身。这个案例清晰地展示了从“让AI写代码”到“让AI在完整规则下交付可靠代码”的系统性转变。</p>
+<p><strong>第二部分：Harness的运作机制与个人应用</strong>
+作者用一张坐标图阐释模型进步与Harness积累的区别：模型能力是阶梯式、跳跃性上升，受行业推动；而Harness是一条连续、缓缓上升的曲线，它沉淀的是用户个人的专业知识、工作经验和工作方法。当下一代模型出现时，底层的模型可以更换，但Harness框架及其积累的知识、规则和方法论可以延续。因此，Harness的建设是个人可以掌控且应立即开始的。视频以UP主自己做自媒体为例，详细说明了如何构建一个内容创作的Harness。他将自己找选题、展开观点、表达习惯等经验规则整理成文档，让AI在润色或写稿前先阅读，从而有相对固定的“工作环境”。这解决了每次需要重新解释的问题。</p>
+<p><strong>延伸案例：独立验收与经验回写</strong>
+仅有执行规则还不够，因为AI仍可能犯错。为此，UP主引入了<strong>独立验收</strong>机制：安排另一个AI专门检查稿子事实依据、核心观点清晰度和表达习惯符合度，发现问题则带着修改意见返回重处理。他比喻这类似于生成人物换装视频时，自动检查衣服、人脸是否正确，有问题则修复或换模型重试。但最关键的环节是<strong>经验回写</strong>。他举了一个具体例子：如果AI写的稿子开头铺垫过长，他删掉前三段后，会告诉AI删除的原因（例如“希望视频开头直接进入主题”），并将这条新经验补充到最初的规则文档中。当下次写稿时，AI就能参考这条规则。通过这样不断将每次修改的“为什么”沉淀下来，Harness系统就能持续迭代、升级，使个人能力获得真正的积累。</p>
+<p><strong>第三部分：未来所需的核心能力与行动建议</strong>
+在模型越来越强的未来，人最需要培养三种能力：<strong>判断力</strong>（判断什么事情值得做）、<strong>决策力</strong>（决定把有限资源投向哪里）以及<strong>用AI做自动编排的能力</strong>（组织AI工具与个人专业经验以完成任务）。过去扩大执行力需要招人、培训、建流程；未来，一个人通过持续建设自己的Harness，就能极大地扩展能力边界。作者建议观众从今天开始，找一件每周重复又经常返工的事情，尝试用Harness的思路跑一遍流程，即使起初只有一份文档和两个AI对话窗口，目标是让每次工作都能为下次留下可积累的经验。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点（3-5条）</h2>
+        <ol>
+<li><strong>【阶梯 vs 缓坡】</strong>：模型进步是别人推着走的陡峭阶梯，Harness积累是自己铺的平缓上坡路。</li>
+<li><strong>【给AI一个“工位”】</strong>：Harness就是为AI打造一个专属工位，里面放着你的做事手册、工具和质检标准。</li>
+<li><strong>【从“删稿子”到“写规则”】</strong>：别光顾着删AI的废话，告诉它“为什么删”，就是把一次纠错变成永久升级。</li>
+<li><strong>【工程师不写代码干什么】</strong>：百万行代码项目的工程师，时间花在了给AI“立规矩”和“做质检”上。</li>
+<li><strong>【你的经验是护城河】</strong>：模型大家都能用，但如何用它高效完成“你的事”，这套不断进化的系统才是你的真本事。</li>
+</ol>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点（3-6条）</h2>
+        <ul>
+<li>
+<p><strong>要点标题：模型有局限，系统补短板</strong></p>
+<ul>
+<li><strong>原文引用</strong>：「模型虽然很聪明，但是它并不了解你的工作环境，也不知道你的经验和判断标准。」</li>
+<li><strong>案例还原</strong>：作者以让AI写公司方案为例。AI能写出专业方案，但与公司实际情况不匹配。用户需要花大量时间修改，且下次生成类似内容时，又得重新向AI解释一遍背景和要求。这展示了模型缺乏对用户专属上下文的理解能力。</li>
+<li><strong>解读</strong>：这说明通用AI无法直接替代需要深度领域知识和个性化判断的工作，必须通过系统（Harness）为其注入特定知识。</li>
+</ul>
+</li>
+<li>
+<p><strong>要点标题：Harness的四大构成</strong></p>
+<ul>
+<li><strong>原文引用</strong>：「这个 harness 就包括了它能够使用的工具、能够读取的知识、需要遵守的规则，以及做完一件事情以后怎么去检查、怎么去纠错。」</li>
+<li><strong>案例还原</strong>：在OpenAI的Codex案例中，工程师们所做的工作正是构建这四大构成：准备文档（知识）、设计工作环境（工具/规则）、制定交付规则（规则）、搭建自动化测试系统（检查与纠错）。他们没有手写代码，而是在构建让AI可靠工作的系统。</li>
+<li><strong>解读</strong>：指明了构建有效AI工作系统的具体方向，让抽象概念变得可操作，是搭建Harness的行动框架。</li>
+</ul>
+</li>
+<li>
+<p><strong>要点标题：独立验收确保可靠交付</strong></p>
+<ul>
+<li><strong>原文引用</strong>：「因为即使我把要求写得非常清楚，AI 也可能做错，所以我会去再安排一个 AI 专门去负责检查稿子…有问题就带着具体的修改意见去返回去让 AI 重新处理。」</li>
+<li><strong>案例还原</strong>：UP主以自己的自媒体工作为例。在让AI润色稿子后，他会安排另一个AI“助理”负责验收，检查事实依据、观点清晰度和表达习惯。这与视频生成中自动检查换装效果、人脸是否变形的逻辑一致，形成了一个“执行-检查-反馈”的闭环。</li>
+<li><strong>解读</strong>：强调了单次生成成功率并非终点，通过建立质检反馈环来保障最终任务完成的可靠性与质量，是工程化思维的关键。</li>
+</ul>
+</li>
+<li>
+<p><strong>要点标题：经验回写驱动系统进化</strong></p>
+<ul>
+<li><strong>原文引用</strong>：「现在我可以多做一个动作，告诉 AI 我为什么要删掉这三段…然后把这条经验补充到我最开始的规则文档里。」</li>
+<li><strong>案例还原</strong>：UP主详细描述了“经验回写”的过程。当AI写的稿子开头铺垫过长，他删掉后，会向AI解释删除原因（如“希望开头直接进入主题”），并将这条新规则写回知识库。这使得下一次任务，AI能自动遵循改进后的规则。</li>
+<li><strong>解读</strong>：这是Harness积累和成长的核心机制，将一次性的、隐性的个人经验转化为系统可复用、显性的规则，实现了能力的真正沉淀与自动化水平的持续提升。</li>
+</ul>
+</li>
+<li>
+<p><strong>要点标题：未来的核心能力是编排与判断</strong></p>
+<ul>
+<li><strong>原文引用</strong>：「未来模型越来越强，我觉得人最需要要重点培养的是三种能力。第一种呢，就是判断力；第二种呢，就是决策力；第三种呢，就是用 AI 去做自动编排的能力。」</li>
+<li><strong>案例还原</strong>：视频整个逻辑都在支撑这一观点。无论是选择构建Harness的领域（判断力），决定系统规则如何设计（决策力），还是将AI工具、个人经验和检查流程组织起来（自动编排），都超越了单纯使用AI模型的技能。</li>
+<li><strong>解读</strong>：重新定义了AI时代人的价值定位。从“执行者”或“模型调参者”转变为“系统架构师”和“资源编排者”，这是应对AI普及的根本策略。</li>
+</ul>
+</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察（重点！）</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <ul>
+<li><strong>新洞察/方法论</strong>：视频将“用户研究”或“领域知识沉淀”提升到了“系统基建”的高度。研究者不仅要产出洞察报告，更要思考如何将这些洞察（如用户的真实场景、决策标准、常见问题）结构化、规则化，并嵌入到一个Harness中，让AI能直接基于这些洞察工作。例如，关于“用户为什么不喜欢某功能”的定性结论，可以转化为“在生成产品介绍时，应避免强调X，而应突出Y”的具体生成规则。</li>
+<li><strong>可借鉴的调研方法</strong>：<strong>“经验回写”式访谈</strong>。在收集用户反馈时，不仅要问“哪里不好”，更要深挖“你认为理想的应该是什么样？为什么这个改动是重要的？”，并将答案直接提炼为可操作的规则语句，为Harness积累知识。</li>
+<li><strong>揭示的坑</strong>：仅仅依赖通用AI模型进行用户需求分析或生成用户画像，很可能产出“专业但脱离实际”的内容。必须将研究得出的具体、细微的领域约束和偏好，通过Harness的形式“固化”下来，才能保证AI输出的实用性。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <ul>
+<li><strong>新的营销思路</strong>：营销活动的执行（如内容创作、社群互动、广告文案生成）可以从“人力密集型创意执行”转向“人力智慧型系统运维”。营销团队的核心工作是构建并持续优化品牌的“内容Harness”——即一套包含品牌调性手册、受众沟通规则、内容质检标准（如合规检查、情感倾向检查）和效果反馈闭环的AI工作系统。</li>
+<li><strong>值得研究的路径</strong>：视频中的“独立验收”机制可以直接应用于营销内容的质量管控。例如，一个AI生成推文，另一个AI依据品牌安全词典和近期热点进行审核与校准，形成自动化内容流水线。成功的案例将是那些<strong>能系统性、规模化地保持品牌输出一致性</strong>的团队。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <ul>
+<li><strong>运营策略参考</strong>：电商运营中大量重复性工作（如商品详情页文案撰写、客服标准问答、促销活动规则说明）是构建Harness的绝佳场景。运营人员可以将优秀的文案模板、客服应对SOP、过往成功的活动策划逻辑整理成知识库和规则集，让AI在此框架下生成内容，再由另一套规则或人工进行关键点验收。</li>
+<li><strong>用户旅程新发现</strong>：可以将Harness应用于个性化推荐和用户触达。例如，构建一个“用户挽留Harness”，系统根据用户流失风险模型（规则）、该用户的历史行为数据（知识），自动编排生成并发送个性化的优惠券或关怀内容（工具执行），并跟踪后续转化效果进行规则优化（经验回写）。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）</h3>
+          <p>视频虽未直接涉及硬件，但其关于<strong>用系统固化经验、实现可靠自动交付</strong>的核心思想，对智能硬件PM极具启发性。
+-   <strong>AI目前能发挥作用的阶段</strong>：根据视频逻辑推导，AI可在智能硬件PM工作的<strong>前期定义与沟通环节</strong>发挥更大作用。例如，AI可以在历史项目文档（知识）和公司设计规范（规则）的约束下，辅助生成更标准、完整的产品需求文档（PRD）初稿或用户场景描述。在<strong>ID/MD/电子设计的早期概念发散和方案描述</strong>阶段，AI也可以基于大量现有产品资料，快速生成符合某些约束（如尺寸、成本区间）的参考思路或文案描述，但不能直接替代需要物理验证和工程判断的ID图、MD堆叠和电路设计。
+-   <strong>AI的边界与PM必须亲为之事</strong>：
+    -   <strong>边界</strong>：AI的边界在于<strong>物理世界的验证、复杂的工程权衡决策以及创新性审美判断</strong>。它无法进行实体手板的触感评估，无法在散热、结构强度、电磁兼容、成本之间做出最优权衡决策，也无法最终裁定一个外观设计在情感和品牌层面的价值。这些都需要PM基于经验和判断力做出决策。
+    -   <strong>PM必须亲为的</strong>：PM的核心工作将更多地转向<strong>定义Harness本身</strong>。即：1）<strong>判断与决策</strong>：决定产品定义的方向和优先级；2）<strong>规则制定</strong>：将硬件开发中的经验教训（如“某类结构易带来售后问题”、“目标用户对某材质普遍偏好”）转化为设计规则，输入系统；3）<strong>系统编排</strong>：组织AI工具进行方案辅助生成、文档自动整理、测试用例检查，并建立跨部门（ID、MD、电子）需求流转的自动化或半自动化验证流程。
+-   <strong>职责演变的信号</strong>：PM可能从一个“文档撰写者和会议推动者”，演变为“产品开发系统架构师”。其关键产出不再只是一份静态的PRD，而是一个动态的、包含产品规则、知识库和自动化质检节点的“产品开发Harness”。这个系统能确保即使在PM不深度介入每个细节时，AI辅助下的协作也能朝着符合既定产品目标的方向前进。</p>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录（2-5条）</h2>
+        <ol>
+<li><strong>「模型虽然很聪明，但是它并不了解你的工作环境，也不知道你的经验和判断标准。」</strong>（视频中段）—— <strong>值得记住的原因</strong>：这句话一针见血地指出了当前大模型应用的核心痛点，也是构建所有Harness的出发点，强调了“上下文”和“个性化经验”的不可替代性。</li>
+<li><strong>「工程师没有手写源代码…他们在给 AI 去准备文档、设计工作环境、制定交付规则、搭建自动的测试系统」</strong>（视频中段）—— <strong>值得记住的原因</strong>：用一个极具冲击力的事实案例，颠覆了“AI编程取代程序员”的简单想象，清晰地展示了未来技术人员的角色转型——从编码者转变为系统设计者和规则制定者。</li>
+<li><strong>「如果每次修改都能沉淀一点有价值的经验，连续做十次、二十次，那这套系统会发生什么变化？」</strong>（视频后段）—— <strong>值得记住的原因</strong>：这是一个强有力的、面向行动的反问。它揭示了Harness复利增长的巨大潜力，鼓励观众以“点滴积累”的视角看待日常工作，将重复劳动转化为系统升级的机会。</li>
+</ol>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>本视频最适合<strong>已初步使用AI工具但感到效率瓶颈的专业人士、团队管理者以及所有希望将个人经验转化为系统性优势的职场人</strong>。它为你提供了在AI工具同质化时代构建个人或团队独特竞争力的具体路径和思维模型。对于焦虑于“该学哪个新模型”的人来说，这是一剂指向更本质赛道的清醒剂。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
