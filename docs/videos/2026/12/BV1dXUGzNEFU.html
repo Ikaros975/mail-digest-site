@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AI 用 72 小时发现玛雅遗址，结果闹了个大乌龙...... AI Agent 的可观测性是啥？一个视频讲清楚</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>AI 用 72 小时发现玛雅遗址，结果闹了个大乌龙...... AI Agent 的可观测性是啥？一个视频讲清楚</h1>
+      <div class="reader-meta">老纪的技术唠嗑局 · 2026-12-19</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>AI办“傻事”时最危险，恰恰是它看似完美完成任务的那一刻。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p>这段视频从一则颇具戏剧性的新闻切入：意大利AI研究员用48个AI智能体，在72小时内于墨西哥的玛雅丛林“发现”了一处包含广场和金字塔的遗址，官方也证实“没有登记在册”。就在看似颠覆行业的壮举达成时，却被发现该遗址早已于2025年在考古论文中被标注过，只是一次“重新发现”。</p>
+<p>这个乌龙事件揭示了AI应用中的一个核心悖论：<strong>AI最容易让人放松警惕的时候，恰恰是它把事情办得很“漂亮”的时候。</strong> 新闻里挑战黎曼猜想、预测蛋白质结构的AI，与现实中会“流口水”的AI似乎是两个物种，但这个案例表明，即使是看起来很强大的AI，其工作过程也可能存在致命的盲区。视频用Codex修bug的比喻来说明：当AI报告“测试全通过”时，人们很少追问“测了哪些”；报告“没查到”时，也很少追问“在哪查的”。玛雅遗址的案例就是后者的缩影——AI查阅了官方档案却漏掉了关键论文。</p>
+<p>为了解决“AI黑箱”问题，视频引入了<strong>AI Agent的可观测性</strong>这一技术方向。其核心是像程序“打日志”一样，记录AI执行任务的全过程。但多个任务并行时，日志会混杂一团，难以追溯。因此需要专业的观测工具，例如视频详细介绍的开放观测平台 <strong>AI Vision</strong>。</p>
+<p>视频通过具体功能演示了如何实现有效观测。第一，它能将每个任务的操作记录（轨迹/Trace）分开并按时间排序，方便点开查看具体步骤（如执行了什么命令、测试结果）。第二，它能通过分析Token用量（一种计算资源单位）快速定位问题。例如，一个案例中，开发者将70个问题交给Codex，一觉醒来额度耗尽。通过在AI Vision中按Token用量从高到低排序，立刻发现有几个任务在反复加载同一份项目资料，造成了资源浪费。第三，它支持按规则自动筛选任务，例如，每天自动筛出“改了代码却没留验证记录”的任务，方便重点复盘。</p>
+<p>视频建议，使用这类工具时，<strong>复盘应有重点</strong>。可以先从一项“已验收通过”的任务入手，回溯其结论的依据是否扎实。AI Agent可观测性的最终价值在于：让我们能够沿着记录，审视AI实际做了什么，从而判断其结论是否有足够依据。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点（3-5条）</h2>
+        <ol>
+<li><strong>【漂亮的陷阱】</strong> 当AI把事办得“漂亮”时，恰是最该警惕的时候——因为它可能漏掉了最关键的东西，就像考古AI找到了遗址，却漏掉了已发表的论文。</li>
+<li><strong>【多问两句】</strong> 听到“测试全过了”，要多问一句“测了哪些”；听到“没查到”，要多问一句“在哪查的”——这是拆解AI“黑箱”的口诀。</li>
+<li><strong>【偷懒的代价】</strong> AI Agent整夜在“反复加载同一份资料”——通过观测“Token用量”这个账本，能立即抓住“偷懒”或浪费资源的行为。</li>
+<li><strong>【复盘的望远镜】</strong> 复盘AI八小时的工作，无需看八小时回放——用好观测工具的“规则筛选”和“用量排序”，一眼锁定问题任务。</li>
+</ol>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点（3-6条）</h2>
+        <ul>
+<li><strong>要点标题：警惕AI的“完美”回答</strong></li>
+<li><strong>原文引用</strong>：「AI最容易让人放松警惕的时候，恰恰是他看起来把事情办的很漂亮的时候。」</li>
+<li><strong>案例还原</strong>：意大利研究员让AI在墨西哥玛雅地区寻找未知遗址。AI筛查地形图后“发现”了丛林山顶上的建筑轮廓，查询官方档案也显示无登记。整个过程仅72小时，看似完美。但最终发现，该遗址早在2025年已被考古学家在论文中标注，AI漏掉了这份关键文献，导致了一场“重新发现”的乌龙。</li>
+<li>
+<p><strong>解读</strong>：这提醒所有AI使用者，对AI输出的“满意结果”必须保持审查态度，追溯其推理和检索过程，避免被表面成功蒙蔽。</p>
+</li>
+<li>
+<p><strong>要点标题：可观测性的核心是过程追溯</strong></p>
+</li>
+<li><strong>原文引用</strong>：「所以哪怕AI给了咱们一个满意的结果，有时候咱们也得回过头来看看，他究竟是怎么得出这个结果的。这就涉及现在AI圈很火的一个技术方向，AI agent的可观测性。」</li>
+<li><strong>案例还原</strong>：以Codex修复bug为例，如果它只说“已修复测试通过”，开发者很难知道它具体跑了哪些测试，是否覆盖了关键场景。对比之下，专业的观测平台（如AI Vision）能将每个任务的操作记录按时间顺序清晰展示（形成一条“Trace”），记录下Agent的每一步操作（如执行命令、调用模型）及其结果，让执行过程变得透明。</li>
+<li>
+<p><strong>解读</strong>：对于依赖AI完成关键任务的开发者和团队，可观测性是确保结果可靠性、进行问题诊断和优化流程的必备能力。</p>
+</li>
+<li>
+<p><strong>要点标题：利用资源消耗定位低效行为</strong></p>
+</li>
+<li><strong>原文引用</strong>：「在AI vision里选中昨晚的时间段，按token用量从高到低排序，最费token的几个任务立马就浮到了最上面。」</li>
+<li><strong>案例还原</strong>：一位开发者将大约70个问题交给Codex，睡醒后发现额度用尽。在观测工具中，他通过按Token用量排序，迅速定位到最消耗资源的任务。点开发现，是“好几个任务都在反复加载同一份项目资料”，从而找到了资源浪费的根源。</li>
+<li><strong>解读</strong>：Token用量是AI计算成本的直接体现。通过分析用量模式，可以高效识别任务中的冗余操作和优化点，控制成本。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察（重点！）</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <ul>
+<li><strong>新洞察/方法论</strong>：视频揭示了信息检索的“盲区风险”。AI（或自动化工具）进行竞品分析或舆情监控时，可能因为数据源不全、关键词偏差或算法局限，漏掉关键信息（如那篇2015年的考古论文）。这意味着<strong>“未查到”不等于“不存在”</strong>。</li>
+<li><strong>具体调研方法借鉴</strong>：建立“交叉验证清单”。在使用AI工具生成报告后，必须人工设定几个关键信息来源进行反向核对。例如，AI说“某领域无新竞品”，研究者应手动核查核心期刊、专利库、小众论坛等AI可能覆盖不到的死角。</li>
+<li><strong>揭示的用户研究坑</strong>：过度依赖自动化结论。如果用户画像或需求报告由AI生成，研究者必须审查其分析依据——样本来源是否全面？标签定义是否准确？避免像错过关键论文一样，错过细分市场的关键用户声音。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <ul>
+<li><strong>新的营销思路或案例</strong>：案例本身（AI“发现”玛雅遗址）就是一个极具传播性的故事，兼具科技感、戏剧性和反转，展示了如何将“技术局限性”包装成引人入胜的叙事。品牌在宣传AI能力时，可以更坦诚地分享“人与AI协作查漏”的过程，反而能增加可信度。</li>
+<li><strong>值得研究的传播路径</strong>：视频中“从新闻事件→技术问题剖析→解决方案推介（AI Vision）”的叙事路径值得学习。将热点事件作为切入点，自然引出对行业深层问题的思考，最后导向具体的产品或方案，是一种高效的内容营销模型。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <ul>
+<li><strong>运营策略或案例参考</strong>：AI在推荐或定价策略上给出了“最优解”时，运营人员需要问一句“这个结论是怎么来的？”。例如，AI建议对某商品大幅降价以提升销量，运营应能通过“可观测性”工具查看其决策依据：是基于竞品临时促销的错误抓取，还是对用户购买力趋势的合理判断？</li>
+<li><strong>转化路径的新发现</strong>：视频中通过分析Token用量排序来定位问题任务的方法，可以迁移到电商数据分析中。例如，当转化率下降时，不要只看总体漏斗，而要能按“资源消耗”（如广告花费、用户停留时长）排序，快速定位是哪个环节或哪类用户的转化路径出现了异常的高消耗和低产出。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）</h3>
+          <p>结合视频内容，重点讨论智能硬件PM如何借鉴“可观测性”思维：
+- <strong>AI目前能在哪个阶段真正发挥作用？</strong> 视频强调AI在<strong>信息检索、模式识别和自动化测试</strong>方面能力强大，但也可能出错。对于智能硬件PM，AI在<strong>市场与竞品调研（如自动扫描专利和论文）、用户反馈聚类分析、以及部分测试用例的自动生成与执行</strong>上可以成为得力助手。它的价值在于快速处理海量信息，提供初步结论或选项。
+- <strong>AI的边界在哪里？</strong> AI的边界在于<strong>关键判断、责任归属和跨领域知识整合</strong>。就像AI漏掉了关键论文，在硬件开发中，AI可能根据现有方案生成ID草图或堆叠建议，但它无法理解深层的品牌美学哲学、供应链独家资源限制或未公开的行业技术路线。<strong>“定义问题”、“做出最终取舍决策”和“为结果负责”</strong>，仍然是PM必须亲力亲为的核心。
+- <strong>岗位职责演变的信号</strong>：PM的角色将更向 <strong>“AI策展人与审计师”</strong> 演变。职责不仅是提需求，更要学会为AI设置任务、制定验证规则（类似AI Vision的筛选规则），并 critically review AI 的工作过程与输出。未来优秀的PM可能需要掌握使用类似“可观测性”工具的技能，来审阅AI完成的竞品分析报告、用户需求汇总或测试报告，确保其结论的可靠性和完整性。</p>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录（2-5条）</h2>
+        <ol>
+<li><strong>「AI最容易让人放松警惕的时候，恰恰是他看起来把事情办的很漂亮的时候。」</strong>（视频中段）<ul>
+<li><strong>为什么值得记住</strong>：这句话精准地概括了人机协作中最隐蔽的心理盲区，是所有AI应用者都应时刻警醒的座右铭。</li>
+</ul>
+</li>
+<li><strong>「听到测试全过了，得多问一句，测了哪些；听到没查到，也得多问一句，在哪查的。」</strong>（视频结尾）<ul>
+<li><strong>为什么值得记住</strong>：这是将“可观测性”这一技术概念转化为具体、可执行操作的口诀，简单有力，易于在实际工作中应用。</li>
+</ul>
+</li>
+<li><strong>「毕竟agent连夜干了八个小时，总不能让你第二天再看八个小时的回放。」</strong>（视频后段）<ul>
+<li><strong>为什么值得记住</strong>：它点明了可观测性工具设计的核心用户痛点——效率，好的工具不是为了记录而记录，而是为了高效地洞察和决策。</li>
+</ul>
+</li>
+</ol>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p><strong>AI应用开发者、产品经理（尤其是AI产品）、技术团队负责人，以及任何需要将AI工具用于严肃工作场景的专业人士。</strong> 这个视频通过一个生动案例，揭示了依赖AI输出的潜在风险，并指明了通过“可观测性”构建可信人机协作流程的具体方向，能帮助观众避免盲目信任AI，提升工作效率和结果的可靠性。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
