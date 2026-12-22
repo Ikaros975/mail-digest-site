@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>How I Actually Use AI to Run My Business</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>How I Actually Use AI to Run My Business</h1>
+      <div class="reader-meta">Marketing School · 2026-12-22</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>AI不是要取代你，而是要你变得“既更快乐又更卷”，并用工程思维重塑营销。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p>在纽约的一次营销领袖私人晚宴和对话中，作者发现了当前AI驱动营销的核心趋势与实践。一个为大品牌领导内容团队的朋友，正利用一个叫做“Open Claw”的早期代理工具（Agent），每天程序化地发布10-20个测试性质的Trial Reels到Instagram，通过微调标题、钩子和前三秒内容来欺骗算法、获取流量，并计划将这种内容量级扩展到每天数百甚至上千条。这种规模化、测试驱动、系统化的内容生产方式，催生了新的核心角色——“内容工程师”。</p>
+<p>这种转变也带来了组织和个人状态的变化。作者观察到，那些真正与AI融合（即“AI原生”）的人展现出三种特质：1) 他们比以往任何时候都更快乐；2) 他们比以往任何时候都更努力；3) 他们对阻碍其工作的“BS”（包括人和事）的容忍度降至极低。这种状态在AI原生者中成为共识，导致他们更倾向于与小而精的AI原生团队合作，而不是通过收购来整合传统团队。</p>
+<p>在组织层面，招聘思路正在改变。公司未来需要的不再是细分的专家，而是“部署式营销人员”和“部署式工程师”。他们既是T型人才，既能深入某一领域，又具备全面的业务理解和构建能力。一个“部署式营销人员”应投入30-40%的时间与客户沟通、建立关系、理解问题，而60-70%的时间则用于构建和管理各种AI代理与工具，将执行工作交给“机器人”。在招聘这些人才时，建立一个“AI原生招聘漏斗”至关重要，利用代理（如Gemini的Decisions 2 API和Jev）来大规模筛选履历、分析候选人回答，快速识别出符合“在两家公司有过两次晋升，且平均任期三年”等苛刻标准的顶尖人才。</p>
+<p>作者以自身公司“Single Brain”为例，展示了如何将理念付诸实践。核心策略是“极致地给予”：免费提供第一版的工作流程、技能和代理。例如，他们将一款名为“Single Brain Gateway”的工具免费开放，用户可以连接各种数据源并使用预置的Grockbot（如长文改写、绩效评估、收入分析等）。当用户在工具中获得价值后，系统会自动提示他们升级到具备更多高级功能的付费版本或引导至其他付费服务。这种“可思考的引流磁铁”本身就变成了销售机器。</p>
+<p>技术工具栈是这一切的基础。作者强力推荐“T3 Code”作为核心执行工具，它可以管理不同AI模型订阅（如GPT， Claude， Gemini）和本地算力（如Mac mini），实现负载均衡以控制成本。同时，利用Gemini的“Decisions 2”API（能分析视频、音频、图像）和专注于文本的“Jev”API，可以在全公司范围内大规模复制“品味与判断力”。例如，用它们批量审核视频缩略图与标题的匹配度、分析销售通话录音中客户的真实热情度、或评估广告创意中主张是否有证据支撑。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点（3-5条）</h2>
+        <p><strong>【更快乐，更卷，零容忍】</strong>：AI原住民的核心特征：享受工作到前所未有、努力程度前所未有、对拖后腿因素的容忍度前所未有的低。</p>
+<p><strong>【雇佣“部署者”，而非专家】</strong>：未来的团队需要T型“部署式营销/工程师”，他们30%时间沟通建立信任，70%时间构建工具让机器人干活。</p>
+<p><strong>【像水管工一样开放API】</strong>：在软件商品化的时代，你的新护城河是让AI代理“免费”使用你的API和工具，它们会帮你传播并带来升级机会。</p>
+<p><strong>【内容工程，而非内容创作】</strong>：内容团队的未来是“内容工程师”——他们用系统思维，每天程序化生产数百条内容变体，并进行A/B测试。</p>
+<p><strong>【决策API：无处不在的“你”】</strong>：决策2和Jev等API能分析音视频，相当于把你的品味和判断力复制到公司的每个角落去做批量质检。</p>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点（3-6条）</h2>
+        <ul>
+<li><strong>要点标题：规模化内容生产的“工程思维”</strong></li>
+<li><strong>原文引用：「他们实际上使用了一个过时版本的AI，也就是Open Claw&hellip;他们基本上每天发布大约一千条内容。这全都是程序化完成的。」</strong></li>
+<li><strong>案例还原：视频中，作者一位为大品牌工作的朋友，其内容团队规模在20-30人。他们利用名为“Open Claw”的代理工具，每天在Instagram上发布10-20个“Trial Reels”。这些Reels不是简单的复制，而是系统地测试不同的标题、钩子和前3秒钟，确保算法不会判定为相似内容而限流。这种工程化的方法旨在将内容产量推向每天数百甚至上千条的量级。</strong></li>
+<li>
+<p><strong>解读：这揭示了由“创作者”到“内容工程师”的转变。靠灵感创作的模式将被基于数据和测试的系统化生产所取代，其核心是理解平台算法和建立自动化流程。</strong></p>
+</li>
+<li>
+<p><strong>要点标题：企业需要“部署式”人才，而非专家</strong></p>
+</li>
+<li><strong>原文引用：「我们需要聘用的不是SEO专员、付费媒体专员或创意专员&hellip;我们需要被视为‘部署式营销人员’的人，他们是T型人才&hellip;他们需要有足够的资历成为公司的市场总监。」</strong></li>
+<li><strong>案例还原：作者自己的公司Single Grain（及Single Brain）正在以此为指导招聘。对一个“部署式营销人员”的要求是，能将30-40%的时间用于与客户沟通、建立关系、理解问题，而用60-70%的时间去构建、管理和优化各种AI代理与自动化流程。他们必须是全才，具备战略思维和执行能力，能将大量执行工作交由AI工具，从而专注于高价值的战略判断。</strong></li>
+<li>
+<p><strong>解读：未来AI不是替代某一个岗位，而是要求每个岗位都具备“产品经理”或“增长黑客”式的复合能力：深度理解业务，并能用AI工具将解决方案“部署”出来。</strong></p>
+</li>
+<li>
+<p><strong>要点标题：构建“AI原生招聘漏斗”，秒筛顶尖人才</strong></p>
+</li>
+<li><strong>原文引用：「使用代理来寻找那些在不同公司有过两次晋升、平均任期三年的人。以前这需要耗费你很久时间。但现在有了Decisions 2 API和Jev API，你可以非常快速地对这些人进行分类。」</strong></li>
+<li><strong>案例还原：传统的招聘需要招聘人员手工筛选简历和进行初筛。现在，AI可以批量扫描候选人资料，自动筛选出“在两家公司各获得一次晋升，平均任期三年”等特定标准的人。当候选人表示兴趣后，系统会发送一系列问题，再由决策API模型对答案进行分类和筛选，最后只将最匹配的候选人名单给招聘经理。作者提到，他们曾用这种方式在2个月内分析了12645名候选人，成本仅为2.93美元。</strong></li>
+<li>
+<p><strong>解读：AI不仅改变了工作方式，也从根本上改变了招聘流程，使企业能以极低的成本在更大范围内精准狙击“AI原生”的顶尖人才。</strong></p>
+</li>
+<li>
+<p><strong>要点标题：新增长逻辑：通过“免费赠与”赢取信任与数据</strong></p>
+</li>
+<li><strong>原文引用：「尽可能多地给予&hellip;赠送你所有的技能、工作流程、代理&hellip;初级版本可以说，‘顺便说一下，最佳版本包含X、Y、Z功能。’这样你就可以在这些你已经拥有的代理中添加上销售流程。」</strong></li>
+<li><strong>案例还原：作者的公司“Single Brain”将自己的多个Grockbot（如长文改写、绩效评估等）和“Single Brain Gateway”（一个连接各种工具的聚合平台）免费开放。用户免费使用基础版本后，会自然而然地被引导连接更多自己的工具或升级到更强大的付费模块（如定制工作流程）。这种做法的好处是：1）将工具本身变成了一个能思考、能引导的“引流磁铁”和销售机器；2）当大量AI代理使用这些免费工具时，它们也成为了传播渠道；3）公司可以收集到用户使用什么工具、需要什么解决方案的宝贵数据。</strong></li>
+<li>
+<p><strong>解读：在AI时代，传统的“获客-激活-变现”漏斗被重塑。产品即渠道，免费的第一版工具既是展示实力的案例，又是获取用户和数据、建立长期信任关系的高效入口。</strong></p>
+</li>
+<li>
+<p><strong>要点标题：利用Decisions 2 API，复制“品味与判断”</strong></p>
+</li>
+<li><strong>原文引用：「如果你想要让自己的判断力规模化&hellip;为什么不用Decisions 2 API加上Jev呢？」</strong></li>
+<li><strong>案例还原：视频中展示了实际应用案例：1) 审核付费广告创意：决策2分析了一条广告，指出其“提出了一个主张，但93%置信度表明没有提供任何证据支持”，并给出了置信度评分。2) 检查YouTube包装：它发现一个视频用了“将我的SaaS做到600万美元/年”的标题，但对应的缩略图却错误地使用了另一个完全不相关的法律话题（Elon Musk vs. Lina Khan），及时纠正了错误。3) 评估视频吸引力：将同一个视频的不同开头（“分类上百万种事物只需几分钱” vs. “我们的机器人能找到所有与竞争对手广告互动的人”）进行对比，准确地判断出哪一个表现更好。</strong></li>
+<li><strong>解读：过去依赖个人经验和“品味”的营销决策（如创意、包装）现在可以被AI模型量化评估和规模化复制，极大降低了主观失误的风险，并实现了全公司质量的统一管理。</strong></li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <p>从这个视频中，对市场调研、用户研究、竞品分析、需求洞察等角色：
+- <strong>洞察AI驱动的调研分析</strong>：视频明确指出了AI在调研分析中的革命性应用。例如，使用Gemini的Decisions 2 API批量分析视频、音频、图像形式的用户生成内容或广告物料，从中提取洞察（如广告主张是否有支撑）。用户研究可以从访谈录音的情感分析，转为批量、量化评估。案例中提到的“审核付费广告创意”和“检查YouTube包装”就是AI代理自动进行“竞品分析”和“内容审计”的例子。
+- <strong>方法论借鉴：结合决策分析与文本分类</strong>：将视觉/听觉分析工具（Decisions 2）与文字分析工具（Jev）结合，可以全面分析用户在各渠道（社交媒体评论、客服录音、广告触点）的反馈。视频中提到的“分析社交媒体帖子以寻找新兴创作者”就是一个结合应用的例子。
+- <strong>揭示的“坑”：脱离AI工具将效率落后</strong>：视频指出，如果一个潜在员工或团队“不在X（Twitter）平台上”，就无法跟上最新的AI讨论和实践，这种信息差将直接导致调研方法和思维滞后。</p>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <p>从这个视频中，对品牌策略、内容营销、增长运营等角色：
+- <strong>新营销思路：从“创作”到“工程化生产与测试”</strong>：核心是拥抱“内容工程师”思维。不是产出少数“精品”，而是建立一套能够每天自动生成数百个内容变体（Trial Reels）、并持续A/B测试（标题、钩子、节奏）的系统。案例中大品牌每天发布10-20个测试Reel就是范例。品牌需要的是构建和优化这套系统的“工程师”。
+- <strong>新传播路径：AI代理即渠道</strong>：视频强调了“AEO”（Agent Engine Optimization，代理引擎优化）的重要性。营销者应将API、可用的工具（MCPs）免费开放给AI代理使用。因为“代理喜欢便宜和免费的东西”，它们会成为新的传播和分销渠道。例如，品牌可以开发一个针对特定任务的免费AI小工具，吸引大量AI代理和用户使用，从而嵌入到用户的工作流中，建立品牌认知。</p>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <p>从这个视频中，对电商运营、渠道管理、用户转化等角色：
+- <strong>运营策略参考：创建“思考型”的转化漏斗</strong>：电商的线索磁石（如免费报告、模板）可以进化为能分析用户、提供个性化反馈并智能引导下一步行动的“AI代理”。视频中的“Single Brain Gateway”就是这种思路的体现。用户使用免费工具，AI根据其使用行为“理解”业务，然后精准推荐付费服务或产品（即“上销售流程内置于代理中”）。
+- <strong>用户旅程新发现：60秒内的“极速回应”流程</strong>：视频展示了一个“S级”工作流：潜在客户填写表单后60秒内，AI语音代理自动拨打出去，并在销售代表接听前，已生成一份价值7美分的可视化预审报告。这改变了电商或高价值线索的转化前段，将“响应速度”这个关键指标提升到了机器秒级的水平，确保不错过任何机会。</p>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录（2-5条）</h2>
+        <ol>
+<li>
+<p><strong>「如果你真正是AI原生的，你会比以往任何时候都更快乐，你会比以往任何时候都更努力，而你对‘废话’的容忍度正在降低。」</strong>
+   - <strong>位置</strong>：中段（讲述与一位前员工和一位品牌内容领导者的对话后）
+   - <strong>值得记住的原因</strong>：这句话精准概括了AI浪潮中成功适应者的精神状态，它不是关于恐惧或替代，而是关于通过强大工具获得高能量、高产出的正向循环。这句话本身就是一个强大的“记忆锚点”。</p>
+</li>
+<li>
+<p><strong>「你的总潜在市场只会越来越大。现在我们可以构建任何东西。但我们能构建一切，并不意味着我们应该构建一切。」</strong>
+   - <strong>位置</strong>：中段（分析企业从单一切入点向多业务扩展的趋势时）
+   - <strong>值得记住的原因</strong>：这句话揭示了AI带来的悖论式机会：能力无限扩张，但战略聚焦比以往更重要。它提醒创业者和产品经理，在AI赋予的“超能力”面前，克制和选择是新的核心竞争力。</p>
+</li>
+</ol>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>本视频最适合 <strong>创业公司创始人、市场营销负责人、增长黑客以及所有希望用AI重构工作流程的“部署式”专业人士</strong>。如果你正在思考如何将AI从“玩具”变成驱动业务增长的核心引擎，并想了解前沿实践者搭建的团队、工具和策略，这个视频提供了密集的一手洞察和具体案例。对于担心被AI取代的从业者，它清晰地指出了进化方向：成为能驾驭AI的“A级玩家”。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
