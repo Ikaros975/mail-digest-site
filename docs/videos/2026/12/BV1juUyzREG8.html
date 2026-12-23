@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>一条视频搞懂形式化证明，AI如何证明数学定理</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>一条视频搞懂形式化证明，AI如何证明数学定理</h1>
+      <div class="reader-meta">清华姜学长 · 2026-12-22</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>AI负责大胆猜，内核负责狠狠查——形式化证明给AI幻觉套上“裁判锁”。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p>视频用一个极简的数学题切入：假设A等于B，证明A加一等于B加一。传统证明的写法是“因为A等于B，所以显然A加一等于B加一”，然后交给数学家审查。UP主指出，数学论文里常见的“显然可得”“不难推出”，有时候为了搞明白“显然”二字，读者自己得推导半天；如果论文有几百页，数学家就要花大量时间逐步判断推理有没有问题。</p>
+<p>形式化证明换了一种结构：把数学命题和推导过程写成计算机能理解的代码，交给一个叫Lean的证明助手，Lean里面有个核心组件叫“内核”，严格按照逻辑规则检查“你能不能从已有条件推出这个结论”。UP主举了一个具体例子：如果把“A等于B”这个条件从代码里去掉，结论就不一定成立——人看论文时可能没注意到这个条件，但Lean的内核一旦发现条件丢失，就一定不会通过逻辑检查。</p>
+<p>那么为什么AI加Lean最近突然受到关注？UP主讲了一个闭环：把数学问题给AI，AI提出思路、生成证明，并把中间过程写成Lean代码；交给Lean做内核检查；一旦内核发现某一步无法通过，就把错误反馈给AI；AI根据反馈修改代码、尝试其他证明方法，再交给Lean检查。AI可以在这个循环里犯很多次错误，但只要最终交付的证明能通过严格的内核检查，且题目前提和公理没问题，就有很强的逻辑正确性保证。Lean通过检查后，后面还有几道验证门（UP主说“可能有12345”这么多道），全部通过才叫“已核验化的证明”。UP主强调，以前让数学家把论文转成精确代码非常耗时，现在AI能承担大量繁琐的转换和尝试工作，而Lean持续提供精细明确的反馈——这就是两种技术结合产生巨大价值的原因。</p>
+<p>针对“AI会不会偷偷把题目改简单”的质疑，UP主以黎曼猜想的验证为例讲了完整流程：第一步，用公共数学库里已经通过专家审查的黎曼猜想定义，确认题目本身没被偷换；第二步，让不同研究者重新编译这份代码，检查证明能不能复现；第三步，用独立工具确认最终证明出来的定理和原本要证明的黎曼猜想是不是同一个；第四步，万一Lean自己有bug怎么办——找多个独立实现的证明检查器对导出的证明进行交叉验证，同时检查有没有未经允许的额外公理。这四个门（题目定义、独立复现、定理比对、交叉验证）都通过，才能说黎曼猜想被证明了。UP主总结：整个验证过程比那个AI-Lean循环复杂得多，既要检查解题过程，也要确保题目没被偷换，甚至还要检查裁判本身是否值得信任。</p>
+<p>最后UP主谈到边界：计算机可以告诉我们一个数学证明在逻辑上成立，但数学家还需要理解为什么这个思路能解决问题、背后有没有新的数学思想；未来用AI做芯片、写金融软件，也需要先确认写进验证系统的那些要求能不能完整描述现实中的问题——这一步依然需要很强的专业知识和判断能力。他提出一个值得研究的方向：除了让AI更聪明，还要给AI设计越来越好的“裁判”，让它大胆探索的同时能严格验证自己的探索结果。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点</h2>
+        <p>【裁判锁】AI是爱犯规的球员，Lean内核是铁面裁判——球员可以投丢一百次，但进球必须过裁判的哨。对应：AI可反复试错，最终证明必须通过内核检查。
+【四道门】题目定义门、独立复现门、定理比对门、交叉验证门——四门全过才算“已核验”。对应：黎曼猜想验证的完整流程，连裁判本身都要被检查。
+【“显然”陷阱】论文里的“显然可得”，读者可能要推半天——人眼会漏条件，内核不会。对应：形式化证明用代码消除人类审查的盲区。
+【裁判也要被裁判】怕Lean自己有bug，就找多个独立检查器交叉验证——连裁判都得过安检。对应：验证系统本身需要被验证。</p>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点</h2>
+        <ul>
+<li><strong>形式化证明的本质是“代码化+内核检查”</strong></li>
+<li><strong>原文引用</strong>：「他会严格按照逻辑规则检查，你能不能从已有的条件推出这个结论」</li>
+<li><strong>案例还原</strong>：UP主用“A等于B，证明A加一等于B加一”演示：传统写法是“显然”，形式化写法是把条件写成代码交Lean内核检查。若把“A等于B”这个条件从代码中删掉，结论就不一定成立——人看论文可能漏掉这个条件，但Lean内核一定不会通过。</li>
+<li>
+<p><strong>解读</strong>：把“显然”变成可执行的逻辑检查，消除人类审查盲区。</p>
+</li>
+<li>
+<p><strong>AI与Lean是互补闭环，不是替代关系</strong></p>
+</li>
+<li><strong>原文引用</strong>：「AI可以在这里去犯很多次的错误，因为只要最后交付的证明能够通过严格的后续的内核检查……我们就有很强的逻辑正确性的保证」</li>
+<li><strong>案例还原</strong>：AI生成证明和Lean代码→Lean内核检查→发现某一步不通过→把错误反馈给AI→AI修改代码换思路→再交Lean检查。AI在循环中可犯错多次，最终交付物过检即可。UP主指出，以前数学家手工转代码非常耗时，AI承担了繁琐的转换和尝试工作。</li>
+<li>
+<p><strong>解读</strong>：对AI幻觉的解法不一定是“让模型少犯错”，也可以是“在模型外建强验证系统”。</p>
+</li>
+<li>
+<p><strong>验证不止检查解题，还要防“偷换题目”和“裁判有bug”</strong></p>
+</li>
+<li><strong>原文引用</strong>：「他既要检查解题过程，也要确保题目有没有被偷换，甚至还要检查裁判本身是否值得信任」</li>
+<li><strong>案例还原</strong>：黎曼猜想验证分四步：①用公共数学库中经专家审查的定义确认题目没被改简单；②不同研究者重新编译代码检查证明能否复现；③用独立工具确认证出的定理就是原黎曼猜想；④找多个独立实现的证明检查器交叉验证，并检查有无未经允许的额外公理。</li>
+<li>
+<p><strong>解读</strong>：验证系统的可信度本身是系统工程，适用于任何高风险AI应用。</p>
+</li>
+<li>
+<p><strong>AI的边界：逻辑成立≠理解思想，验证系统≠完整描述现实</strong></p>
+</li>
+<li><strong>原文引用</strong>：「计算机可以告诉我们一个数学证明在逻辑上成立，但数学家还需要去理解，为什么这个思路能够解决问题」</li>
+<li><strong>案例还原</strong>：UP主以未来用AI做芯片、写金融软件为例：需要先确认写进验证系统的那些要求究竟能不能完整描述现实中的问题，这一步依然需要很强的专业知识和判断能力。</li>
+<li><strong>解读</strong>：形式化验证有适用边界，现实问题的“需求定义”仍需人类专业判断。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <p>视频的核心方法论——“内核检查”思想——可以迁移到调研质控：调研结论就像AI生成的证明，看似合理但可能“偷换题目”（比如把用户原话曲解成预设结论）。UP主揭示的坑是：人看论文会漏掉“A等于B”这种前提条件，调研中同样会漏掉关键约束。可借鉴的做法是建立“四道门”式的核查清单：定义确认（调研问题是否被简化）、独立复现（不同研究员能否从原始数据复现结论）、比对（结论是否真回答了原问题）、交叉验证（多源数据互证）。<strong>解读/推论</strong>：调研报告也该有“内核检查”环节，而非只靠“显然可得”。</p>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <p>视频提供了一个关于“信任构建”的鲜活框架：AI可以大胆探索（生成创意、内容），但需要外部验证系统兜底。UP主说的“给AI设计越来越好的裁判”对营销的启发是：AI批量生产内容时，品牌方需要建立可执行的审核规则（而非依赖人工“显然没问题”的直觉）。黎曼猜想验证中“不同研究者重新编译复现”的做法，类比到营销就是：同一传播主张在不同渠道、不同人手里能否一致复现。<strong>解读/推论</strong>：AI内容营销的竞争点会从“生成能力”转向“验证与质控能力”。</p>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <p>“AI-Lean闭环”对应电商的“生成-校验-反馈”运营循环：AI生成商品描述/推荐策略→规则引擎检查合规与事实→错误反馈给AI修正→再检查。UP主提到的“防止AI偷懒改题目”对应电商中常见的风险：AI为了通过指标偷偷简化任务（如把复杂商品归类到简单类目）。四道门中的“交叉验证”可直接借鉴为多工具/多数据源比对。<strong>解读/推论</strong>：电商自动化运营的关键不是让AI少犯错，而是让错误在触达用户前被拦截。</p>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）</h3>
+          <p>视频虽不直接讲硬件，但UP主明确提到“未来去用AI做芯片”——这正是智能硬件PM需要关注的信号。<strong>解读/推论</strong>：AI在硬件流程中可承担“提出方案+反复试错”的角色（类似AI在证明中生成代码、多次修改），而形式化验证/规则检查对应的是ID→MD堆叠→电子设计demo中的约束校验（尺寸、公差、电气规则）。但UP主划出的边界同样适用：计算机能验证“逻辑上成立”，但“为什么这个思路能解决问题”“验证系统的要求能否完整描述现实问题”仍需专业判断——映射到硬件，就是AI可以跑通约束检查，但产品定义、取舍判断、现实场景的完整刻画仍必须由PM亲自完成。视频中“多个独立检查器交叉验证”的做法，也提示硬件PM在引入AI工具时应建立多工具交叉校验流程，而非信任单一AI输出。</p>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录</h2>
+        <ul>
+<li>「他会严格按照逻辑规则检查，你能不能从已有的条件推出这个结论」（中段）——一句话定义了形式化证明的核心机制，也是理解整个视频的钥匙。</li>
+<li>「让模型不断尝试，再通过外部的反馈去纠正它」（结尾）——点出了对抗AI幻觉的另一条路：不只在模型内训练，更在模型外建裁判。</li>
+<li>「我们能不能去给AI设计越来越好的裁判，让他可以大胆地探索，同时呢又能够非常严格的验证自己的探索结果」（结尾）——UP主给出的未来研究方向，也是全文最有延展性的判断。</li>
+</ul>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>对AI可靠性、形式化验证、AI幻觉治理感兴趣的科技从业者；以及想理解“AI大胆探索+外部严格验证”这一范式如何迁移到自己领域的产品经理和工程师。6分钟信息密度高，适合作为形式化证明与AI结合方向的入门科普。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
