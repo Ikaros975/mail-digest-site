@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>🚀一段提示词，直接生成1分钟2K科幻短片！PixVerse V7实测</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>🚀一段提示词，直接生成1分钟2K科幻短片！PixVerse V7实测</h1>
+      <div class="reader-meta">AI超元域 · 2026-12-25</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>一段提示词直出1分钟2K科幻短片，PixVerse V7把视频生成变成&rdquo;分镜编排&rdquo;。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p>本期视频（4分42秒）是UP主&rdquo;AI超元域&rdquo;对爱施科技AI视频生成模型PixVerse V7的实测。UP主开篇即展示成品：一段1分钟科幻短片，全程只输入了一段提示词。围绕这次升级，UP主提炼出三个值得关注的点，并逐一用实操演示验证。</p>
+<p><strong>第一大升级：一次生成1分钟、音画同步、最高2K。</strong> UP主现场演示生成流程：打开网站选video，下面选image和text，模型列表里选PIXVERSE V7，参数设置里把时长拉到60秒、选2K、宽高比选16比9。演示案例是一段完整叙事的短片——宇航员带着一只四足机器狗在外星球上发现了一艘飞船。UP主把这一分钟拆成六段写入提示词，例如第20秒到第30秒让机器狗扫描地面，接下来十秒再让飞船升起来。效果验证上，UP主特别指出一个镜头：机器狗发现的只是地面上的一小块金属，等镜头拉远以后，观众才看到整艘飞船有多大。UP主对比旧流程说，以前做这种视频需要把每个镜头单独生成再拼接，而这一分钟的视频尾气（原话如此）一次就生成出来了。</p>
+<p><strong>第二大升级：以0.1秒为单位编排动作和镜头。</strong> UP主用&rdquo;子弹时间&rdquo;演示这个能力：想让舞者跳起来后，连同周围的金色纸片一起停在空中，只有摄像机在移动。提示词写法是&rdquo;2.5秒起跳、3.2秒定格、4.5秒开始环绕拍摄、9.5秒恢复正常速度&rdquo;。生成效果是纸片还悬在空中，镜头已经绕到了另一侧。这本质上是把&rdquo;摄影机运动&rdquo;和&rdquo;物体运动&rdquo;在时间轴上解耦控制。</p>
+<p><strong>第三大升级：生成速度与价格。</strong> 据UP主引用的官方测试，用一张图片生成30秒的480P视频，耗时中位数约1分35秒。UP主补充自己的实测数据：15秒视频只用70秒生成，30秒视频只用100秒生成；并称模型价格是同等级模型的1/4左右。上线首周部分会员可限时免费生成480P和720P视频，具体以账号提示为准。</p>
+<p><strong>多模态参考能力演示。</strong> UP主选择reference模式，上传两张提前用AI生成的图片：第一张确定人物，第二张确定场景，然后让这位白衣女子御剑飞过云海。在生成的30秒国风动画里，UP主指出细节证据：开头扫过镜头的就是第一张图里的红发带，等它飞进第二张图的云海里，发带和衣袖就跟着往后飘——说明模型不仅记住了两张图的身份与场景信息，还让服饰元素产生了符合物理的连续动态。</p>
+<p><strong>工作流延伸。</strong> UP主提到可以通过API把PIXVERSE V7接入自己的自动化工作流，按分镜批量生成视频。这是从&rdquo;单条生成&rdquo;走向&rdquo;流水线生产&rdquo;的信号。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点</h2>
+        <p>【一秒一刀】&rdquo;以前一镜一镜拼，现在一分钟一锅出&rdquo; + 旧流程需逐镜头生成再拼接，V7单次可出1分钟成片。</p>
+<p>【0.1秒的秒表】&rdquo;2.5秒起跳、3.2秒定格、4.5秒环绕&rdquo; + 动作与镜头可在提示词里按0.1秒精度分轨编排。</p>
+<p>【红发带的证词】&rdquo;发带扫镜头，衣袖跟着飘&rdquo; + 两张参考图分别锁定人物与场景，模型能延续细节并生成动态。</p>
+<p>【100秒换30秒】&rdquo;15秒出70秒，30秒出100秒&rdquo; + 生成速度与价格的量化对比，是评估生产力的硬指标。</p>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点</h2>
+        <ul>
+<li><strong>单次生成1分钟，叙事完整性不再靠剪辑</strong></li>
+<li><strong>原文引用</strong>：「像以前我做这种视频需要把每个镜头单独生成再进行拼接，刚才这一分钟的视频尾气一次就生成出来了」</li>
+<li><strong>案例还原</strong>：UP主把宇航员+四足机器狗+外星飞船的1分钟故事拆成六段写进提示词（含第20秒到第30秒机器狗扫描地面、随后十秒飞船升起），一次生成完整短片；并特意夸了一个反转镜头——机器狗发现的只是地上一小块金属，镜头拉远才露出整艘飞船的巨大尺度。结果是不再需要逐镜头生成与拼接。</li>
+<li>
+<p><strong>解读</strong>：对内容创作者，这改变了&rdquo;分镜—生成—拼接&rdquo;的默认工作流起点。</p>
+</li>
+<li>
+<p><strong>动作与镜头的时间轴解耦，精度到0.1秒</strong></p>
+</li>
+<li><strong>原文引用</strong>：「2.5秒起跳，3.2秒定格，4.5秒开始环绕拍摄，9.5秒恢复正常速度」</li>
+<li><strong>案例还原</strong>：UP主想让舞者跳起后与周围金色纸片一起凝固在空中、只有摄像机在移动，于是用上述四个时间点组织提示词。生成结果中纸片悬停、镜头已绕到另一侧，正是电影里的&rdquo;子弹时间&rdquo;效果。</li>
+<li>
+<p><strong>解读</strong>：提示词从&rdquo;描述画面&rdquo;升级为&rdquo;编排时间&rdquo;，导演式的时序控制成为新技能。</p>
+</li>
+<li>
+<p><strong>多模态参考：两张图锁定人物与场景，细节能延续</strong></p>
+</li>
+<li><strong>原文引用</strong>：「第一张图确定人物，第二张图确定场景，然后我让这位白衣女子御剑飞过云海」</li>
+<li><strong>案例还原</strong>：UP主上传两张AI生成的图片，第一张定人物、第二张定场景，生成30秒国风动画。UP主点出可验证的细节：开头扫过镜头的正是第一张图里的红发带，飞进第二张图的云海后，发带和衣袖跟着往后飘。</li>
+<li>
+<p><strong>解读</strong>：角色一致性是AI视频的老痛点，双图参考提供了可复用的解法。</p>
+</li>
+<li>
+<p><strong>速度与成本决定能否规模化使用</strong></p>
+</li>
+<li><strong>原文引用</strong>：「15秒的视频只用70秒就可以生成出来，30秒的视频只用100秒就能生成出来，而且模型的价格也是同等级模型的1/4左右」</li>
+<li><strong>案例还原</strong>：UP主先引用官方测试——一张图片生成30秒480P视频耗时中位数约1分35秒，再给出自己的实测数字（15秒/70秒、30秒/100秒，价格约同等级模型的1/4），并提到上线首周部分会员限时免费生成480P和720P。</li>
+<li>
+<p><strong>解读</strong>：时间与单价是判断AI视频能否进日常生产的两个硬门槛。</p>
+</li>
+<li>
+<p><strong>API接入自动化工作流，按分镜批量生成</strong></p>
+</li>
+<li><strong>原文引用</strong>：「我们也可以通过API把PIXVERSE V7接入自己的自动化工作流，按分镜批量生成视频」</li>
+<li><strong>案例还原</strong>：UP主在结尾提出这一用法，把V7从&rdquo;网页上手动做一条&rdquo;变成&rdquo;按分镜批量出&rdquo;的环节，与前面&rdquo;1分钟一次成型&rdquo;的能力互补。</li>
+<li><strong>解读</strong>：对团队而言，真正的价值不在单条爆款，而在可编排的产线。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <ul>
+<li><strong>新洞察</strong>：评测一个AI视频模型，UP主没有停留在&rdquo;画质好不好&rdquo;，而是先归纳出三个升级点（时长/时序精度/速度），再用案例逐一验证。这是&rdquo;先定义价值维度、再逐项取证&rdquo;的评测框架，可直接套用到任何新工具评估。</li>
+<li><strong>可借鉴的调研方法</strong>：用&rdquo;找可验证的细节&rdquo;做证据——例如红发带扫过镜头、衣袖跟着飘、地面一小块金属到整艘飞船的尺度反转，都是用可观察的细节证明模型能力，而不是主观评价&rdquo;效果不错&rdquo;。</li>
+<li><strong>被揭示的坑</strong>：旧流程的隐性成本被点破了——「需要把每个镜头单独生成再进行拼接」。做工具类用户研究时，不能只问&rdquo;好不好用&rdquo;，要问&rdquo;你原来是怎么凑合过来的&rdquo;。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <ul>
+<li><strong>新思路</strong>：本视频本身就是一个可复制的传播结构——先用成品（1分钟科幻短片）抓人，再给三个卖点，再现场复现生成过程，最后给出免费窗口和API扩展。这个&rdquo;成品—卖点—复现—转化&rdquo;的节奏适合任何工具类内容营销。</li>
+<li><strong>传播路径</strong>：UP主结尾明确呼吁&rdquo;点赞关注转发&rdquo;，并在中段插入限时免费信息（上线首周部分会员限时免费生成480P和720P），把观看行为的转化点前置而不是只放片尾。</li>
+<li><strong>值得研究的手段</strong>：卖点必须配&rdquo;可视化证据&rdquo;——&ldquo;子弹时间&rdquo;这种观众一眼能感知的效果，比参数表更有传播力。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <ul>
+<li><strong>可参考的策略</strong>：提示词被切成六段（第20秒扫描地面、随后十秒飞船升起），本质是&rdquo;把一段长旅程拆成有节点的小任务&rdquo;。这个&rdquo;分段+定时点&rdquo;的思路可迁移到长链路运营的节奏设计。</li>
+<li><strong>转化与用户旅程</strong>：视频给出的时间/价格锚点（15秒出70秒、30秒出100秒、价格约同等级1/4）是典型的量化说服话术，可直接借鉴到商品详情页与投放素材中；&rdquo;限时免费&rdquo;则制造明确的行动窗口。</li>
+<li><strong>API与批量生成</strong>的信号意味着：需要效率的B端用户会寻找流水线方案，渠道侧应提前准备批量/工作流相关的内容与服务说明。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）</h3>
+          <ul>
+<li><strong>注</strong>：原视频不涉及智能硬件与ID/MD/电子设计，以下为基于视频事实的延伸推论。</li>
+<li><strong>可迁移的阶段</strong>：视频展示的是&rdquo;提示词→成片&rdquo;，以及&rdquo;两张参考图分别锁定人物与场景&rdquo;，对应到硬件侧更像概念验证与视觉叙事阶段——即快速产出提案故事、演示片、传播素材，而非ID出图或MD堆叠。</li>
+<li><strong>AI的边界</strong>：UP主强调的0.1秒时序编排仍需人来定义（2.5秒起跳、3.2秒定格全是人写进提示词的时间点），参考图的身份与场景也需人先行准备。这提示：AI承担的是执行与渲染，需求的定义和验收标准仍在人手上。</li>
+<li><strong>岗位信号</strong>：API接入自动化工作流、按分镜批量生成，意味着&rdquo;流程编排能力&rdquo;正在变成新技能项；PM若要把AI纳入团队产出链，要先把&rdquo;怎么分段、怎么定义验收细节（如红发带是否延续）&rdquo;写清楚。</li>
+</ul>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录</h2>
+        <ul>
+<li>「像以前我做这种视频需要把每个镜头单独生成再进行拼接，刚才这一分钟的视频尾气一次就生成出来了」（中段）——一句话讲清生产力协议的变化：从&rdquo;逐段拼&rdquo;到&rdquo;一次出&rdquo;。</li>
+<li>「2.5秒起跳，3.2秒定格，4.5秒开始环绕拍摄，9.5秒恢复正常速度」（中段）——最直观的&rdquo;提示词即时间轴&rdquo;示范，值得原样记住作为模板。</li>
+<li>「等镜头拉远以后，我们才看到整艘飞船有多大」（中段）——说明模型已经能承担&rdquo;镜头内信息揭晓&rdquo;的叙事功能，而不只是画面美化。</li>
+</ul>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>AI视频创作者、短视频与广告内容从业者，以及任何想把&rdquo;分镜生成&rdquo;接进自动化工作流的人。视频短小但每个卖点都配了可复现的操作和可验证的效果细节，能直接照抄提示词结构；但如果你主要关心智能硬件、ID/MD或电子设计，本片基本不涉及。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
