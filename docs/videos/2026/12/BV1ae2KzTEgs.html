@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>🚀 AI Vision 0️⃣3️⃣ 0.8 发布：Pilot 接入、AVA 查轨迹、自定义诊断</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>🚀 AI Vision 0️⃣3️⃣ 0.8 发布：Pilot 接入、AVA 查轨迹、自定义诊断</h1>
+      <div class="reader-meta">沧海九粟 · 2026-12-30</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>让智能体的“每一步”都能回放、对比、打分，AI 走向可观测、可调试。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p><strong>这是什么</strong>：AI Vision 是一个开源的“智能体观测与诊断平台”。视频开头给出的上手路径极短：把两行话发给自己的智能体，让它安装个人版接入应用，再让它发回轨迹链接，点开一条轨迹，就能看到智能体是怎样得出结论的。</p>
+<p><strong>贯穿全片的示范案例：一次“发布检查”的两版对比</strong>。第一次运行时，点开左侧的工具调用，右侧能看到查询结果——“没有阻塞工单，所以他建议发布”。UP主立刻追问一句关键问题：“可他检查过测试结果吗？”于是把这次运行和改进后的版本放在一起对比：先筛选工具，两次都查了工单，第二次还查了回归测试的结果；切到技能，能看到新增的“发布检查”；再看决策——因为有一项测试没通过，智能体改为建议暂停发布。结论是：“这样你就知道改动有没有起作用。”这是全片最有说服力的案例：同一个智能体、同一个任务，改动前后的轨迹并排，行为差异一眼可见。</p>
+<p><strong>0.8 的三个重点之一：接入更多应用</strong>。在左侧“智能体接入”进入市场，通过 pilot 桌面应用、命令行工具和代码编辑器可以共用一份配置；找到自己的应用点“查看接入说明”，选好操作系统就能看到对应的检查命令；如果已经接过其他应用，可以合并原来的配置，例如只为新接入的应用采集对话正文，其他应用保留原来的设置。数据看板上可以按小时对比用量，案例数字是：傍晚六点输入量接近上一个小时的三倍。</p>
+<p><strong>重点之二：用对话分析轨迹（轨迹助手）</strong>。在轨迹列表右上角打开助手，直接输入问题，例如“这一页哪条轨迹最慢”，助手会列出当前页里耗时最长的几次运行；打开第一条，接着问“这次请求里哪个工具调用失败了”，点击回答里的引用，就能回到出错的那一步，核对原始报错。</p>
+<p><strong>重点之三：用自己的标准做诊断。</strong>新版自定义诊断器把“过程”和“结果”分开评估。过程用代码评估器：写规则检查有没有重复调用——这里“策略查询”执行了两次，所以这一项没有通过。结果用模型评估器：适合判断回答质量，在提示词里引用最终回答并写下标准，例如“既要给出预留容量，也要说明计算依据”。先挑两条轨迹试跑：第一条有结论也有算式，符合要求；第二条只说查询超时、没给出估算，不通过。对没通过的指标还可以单独配置归因逻辑：这里因为查询超时没拿到保留天数，所以算不出容量——诊断不止判“不合格”，还指明“卡在哪一步”。</p>
+<p><strong>其他更新与路线</strong>：0.8 支持从自托管的 long fuse 导入历史轨迹，按时段分批导入、中途暂停还能继续；导入报告中两条轨迹通过了核验，另一条“原本就有”。在轨迹详情里可以把任务结果保存到 power context，提交前先核对用户问题、最终回答和工具执行摘要，之后打开这条记忆还能回到原始轨迹和当时的操作。0.8.1 新增个人版原地升级：先独立备份，再用新版安装器升级，原来的账号空间和历史轨迹都能保留，升级后记得验证一条新轨迹。发布节奏上，计划每两周发一版，0.8 是第一个偶数版集中推新功能、基数版重点修问题打磨体验；0.9 计划把历史导入放进空间设置；0.10 的目标是“从多条轨迹里找出反复出现的问题”。结尾引导：扫码打开新手入门，试你的第一条轨迹。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点</h2>
+        <p>【录音回放】智能体干活像开黑箱车，这平台给它装了行车记录仪——每次工具调用、每次决策都留档，出问题回放即可。对应：轨迹回放与工具调用查询结果展示。
+【并排照镜子】改一版、跑一次、放一起看，才知道改动有没有起作用——对应两版“发布检查”轨迹对比。
+【两把尺子】代码评估器量“怎么做”（有没有重复调用），模型评估器量“说得好不好”（有没有算式依据）——对应过程与结果分开评估的诊断器设计。
+【倒带到那一行】助手回答里的引用可点击，直接跳回出错的那一步核对原始报错——对应轨迹助手把自然语言问题落到具体步骤。
+【先备份、再升级】原地升级前先独立备份，升级后验证一条新轨迹——对应 0.8.1 个人版升级流程的稳妥设计。</p>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点</h2>
+        <ul>
+<li><strong>轨迹可回放是诊断的前提</strong></li>
+<li><strong>原文引用</strong>：「没有阻塞工单 / 所以他建议发布」；追问「可他检查过测试结果吗」</li>
+<li><strong>案例还原</strong>：第一次发布检查的轨迹里，点开工具调用，右侧只显示查到了无阻塞工单，智能体据此建议发布。UP主指出这不足以支撑结论，因为这次没查回归测试结果。于是做出改进版本再跑：对比视图里先筛工具，看到两次都查了工单、第二次额外查了回归测试结果；切到技能，看到新增的“发布检查”条目；最终决策随之变为“因为有一项测试没通过，改为建议暂停发布”。</li>
+<li>
+<p><strong>解读</strong>：没有轨迹回放，你只看到结论，看不到结论成不成立。</p>
+</li>
+<li>
+<p><strong>对话式查询降低分析门槛</strong></p>
+</li>
+<li><strong>原文引用</strong>：「在轨迹列表右上角打开助手 直接输入问题 比如这一页哪条轨迹最慢」</li>
+<li><strong>案例还原</strong>：在轨迹助手处先问“这一页哪条轨迹最慢”，助手列出当前页耗时最长的几次运行；打开第一条后接着问“这次请求里哪个工具调用失败了”，从回答中的引用点击回到出错的那一步，核对原始报错。</li>
+<li>
+<p><strong>解读</strong>：不写查询语句也能做轨迹分析，非工程角色可上手。</p>
+</li>
+<li>
+<p><strong>过程与结果要分开评估</strong></p>
+</li>
+<li><strong>原文引用</strong>：「既要给出预留容量 也要说明计算依据」</li>
+<li><strong>案例还原</strong>：UP主写代码评估器检查重复调用，发现“策略查询”执行了两次，该项不通过；又用模型评估器跑两条样本，第一条同时给出预留容量结论与算式，符合要求，第二条只说“查询超时”、没给估算，不通过。对不通过的指标再配归因逻辑：查询超时导致没拿到保留天数，因而算不出容量。</li>
+<li>
+<p><strong>解读</strong>：能定位“哪一步错了、为什么错”的评分体系才可用于迭代。</p>
+</li>
+<li>
+<p><strong>发版节奏与升级安全</strong></p>
+</li>
+<li><strong>原文引用</strong>：「我们计划每两周发一版 0.8 是第一个偶数版」；「先独立备份 再用新版安装器升级」</li>
+<li><strong>案例还原</strong>：偶数版集中推新功能，基数版重点修问题、打磨体验；0.8.1 的个人版原地升级流程是先独立备份、再用新版安装器升级，升级后账号空间和历史轨迹都保留，并提醒升级后验证一条新轨迹。下一个版本方向是 0.9 把历史导入移进空间设置、0.10 从多条轨迹里找反复出现的问题。</li>
+<li><strong>解读</strong>：工具升级最怕丢数据，因此要准备备份和事后验证作为保底。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <p>可借鉴的方法：把“一页轨迹的耗时排序”“哪个工具调用失败”这类问题交给轨迹助手，等于把用户访谈从“他们说了什么”前移到“智能体实际做了什么”，用真实行为轨迹而非自述来做洞察（解读）。视频也揭示一个关键问题：只看结论会漏掉前提——第一次发布检查只查了工单、没查测试结果就建议发布，提醒研究者不要把“最终回答”当证据，要去核对每一步调用的原始结果。自托管 long fuse 的分批导入历史轨迹，也提供了“先攒样本、再统一核验”的调研素材沉淀方式（导入报告里两条通过核验、另一条原本就有）。</p>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <p>可借鉴的传播设计：上手引导被做成“把两行话发给你的智能体”的动作指令，并配备新手入门二维码，把“注册体验”压成一次对话；“AI Vision”的命名与“读懂每一步、让智能体更进一步”的口号构成清晰的心智定位（解读）。多入口共用一份配置（pilot 桌面应用、命令行、代码编辑器）降低了不同身份用户的接入摩擦，这是产品推广路径本身值得研究的点。用量看板按小时对比、傍晚六点输入量接近上一小时三倍，也演示了如何用一个具体数字来做增长叙事。</p>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <p>虽然没有直接的电商案例，但“过程与结果分开评估”的框架对转化分析有迁移价值：过程指标看“有没有重复动作、在哪一步卡住”（如“策略查询执行了两次”被判不通过），结果指标看“结论是否达标、有没有给出依据”（如必须给出预留容量并说明计算依据）（解读）。归因逻辑亦有启发：因为查询超时没拿到保留天数，所以算不出容量——转化漏斗中的失败也要能一路回溯到缺哪一项前置数据。轨迹助手“哪条最慢→哪个工具调用失败→点引用回到那一步”的逐层下钻路径，同样适用于排查转化异常。</p>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI 时代新定义）</h3>
+          <p>视频本身讲的是软件智能体平台，未涉及 ID 设计、MD 堆叠、电子设计 demo，不提供硬件相关事实；以下为方法论层面的推论（非视频内容）：
+- 可迁移的部分：轨迹回放与双版对比的机制，可类比到产品需求变更的“改动前后差异评审”——改一版、跑一次、并排看，确认改动是否真的起作用；自定义诊断器“把标准写清楚（既要结论也要依据）”的做法，也提示 PM 在评审 AI 参与的前期 demo 时应要求过程与结果分别给出证据（推论）。
+- 视频给出的边界信号：代码评估器能自动判“有没有重复调用”这类过程规则，模型评估器适合判“回答质量”，但评估标准和归因逻辑（查询超时→拿不到保留天数→算不出容量）仍要人先写下来——即 AI 负责按既定标准跑和归因，标准本身由人定义（解读）。
+- 岗位信号：0.8 强调多应用共用配置、0.9 把历史导入进空间设置、0.10 要从多条轨迹中找出反复出现的问题——说明团队的重心在“规模化观测与诊断”，而非替人做设计决策（解读）。</p>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录</h2>
+        <ul>
+<li>「打开一条轨迹 就能看到智能体是怎样得出结论的」（开头）——一句话定义了产品价值：不是看结果，而是看结果的来路。</li>
+<li>「再看决策 因为有一项测试没通过智能体改为建议暂停发布 这样你就知道改动有没有起作用」（中段）——把“改动是否有效”变成了可验证的对比实验，是全片方法核心。</li>
+<li>「新版的自定义诊断器能把过程和结果分开评估」（中段）——是个人都能套用的诊断框架。</li>
+<li>「我们希望从多条轨迹里找出反复出现的问题 读懂每一步 让智能体更进一步」（结尾）——点明下一步方向：从单条调试走向跨轨迹规律发现。</li>
+</ul>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>正在开发或运营智能体、AI 应用，并且遇到“它到底为什么这么决定”“我改了提示词到底有没有用”这类问题的开发者、测试与产品人员；以及需要为 AI 应用建立可观测与评估体系的团队负责人。不到 5 分钟即可看到一个从接入、查询、对比到诊断打分的完整闭环案例。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
