@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>How Clay Generated 3.1m Extra Views On X</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>How Clay Generated 3.1m Extra Views On X</h1>
+      <div class="reader-meta">Marketing School · 2026-12-31</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>员工挂上公司Logo发帖，一个月331万曝光；软件变成廉价品，营销改成AI工作流。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p><strong>一、EGC（Employee Generated Content，员工生成内容）：Clay 一个月 331 万曝光的分发结构</strong></p>
+<p>视频开场就抛出 2027 年要押注的概念：EGC。引用 Lucas Barbaris 的观察——Clay 正在用这套策略&rdquo;缓慢接管 GTM（Go-To-Market，上市推广）X&rdquo;，而且大多数人没注意到。&rdquo;团队驱动的分发&rdquo;正在成为 2026 到 2027 GTM 的重要组成部分。</p>
+<p>完整案例：Clay 团队在 11 月 18 日到 12 月 18 日一个月内，在 X 上拿到 331 万次曝光，关键不在于单个大号，而在于多个带 Clay Logo 的员工账号同时发声。拆开看三组数据：品牌工程师（brand engineer）只发 14 条，拿到 40.9 万次曝光；GTM 工程师发了 121 条，拿到 35.6 万次曝光；财务负责人（head of finance）只发 12 条，拿到 27.5 万次曝光，后面还有一串其他同事。主讲人点出：<strong>发 14 条的人浏览量超过发 121 条的人</strong>（解读：说明这条路径靠身份可信度而非发帖量）。Ramp 是另一家做得好的公司。</p>
+<p>再看 Clay 财务负责人的具体帖子：他写&rdquo;我批准 Clay 的每一个薪酬决策&rdquo;，然后给出自己的分配方案——大多数公司做得&rdquo;太平均&rdquo;，一般是 3% 给大部分人、5% 给表现好的人、8% 给优秀的人，但整体预算只涨 5%。看似不公，直到你意识到极少数人贡献远超他人，8% 的涨幅也远不够对应其贡献。结论是：先找出&rdquo;按英里领先&rdquo;的顶尖百分之几，把资源倾向他们、再分摊其余，平均 5% 这个数字不该定义你如何激励真正的 A 级员工。主讲人当场表示&rdquo;我要把这条存下来&rdquo;放进 hiring 分类。他还示范了另一条转推：一位同事讲&rdquo;像 Clay 这样把营销当成整体来做，才能切进噪音&rdquo;。</p>
+<p>为什么这类内容有效？主讲人给出的机理是：作者不只 @ 公司，还给出自己的观点、分享背后的数字，<strong>从权威与可信度的位置说话</strong>，公司本身又有增长势能——两者叠加才有爆款。方法工具上，他提到这类公司至少在用一款叫 Ordinal（o-r-d-i-n-a-l）的产品，自己的团队也开始用了。</p>
+<p><strong>二、EGC 最大的问题：你把这事交给团队，却没给北极星，人一定会停</strong></p>
+<p>这是全场最重要的教训，而且是自曝问题。主讲人说：一开始他们的预期就是&rdquo;把这事交给某人，让他自己去摸&rdquo;，结果发现不行。必须先定规则——到底该发什么、什么才叫有效；可能还得给团队做工作坊。如果团队不知道北极星、不知道方向、不知道成功长什么样，他们最终会停下来，因为看不到进展就会倦怠——<strong>&ldquo;能杀死倦怠的正是势头（momentum）&rdquo;</strong>。他承认&rdquo;这是我作为领导者需要做得更好的地方&rdquo;，同时提醒观众：现在已经是一个&rdquo;什么都能造&rdquo;的世界，如果你造一堆东西却不知道它表现如何，那只会变成大量无效忙碌。他还引申到 Keith Rabois 的&rdquo;枪管 vs 弹药（barrels versus ammunition）&rdquo;论：你一家公司能推动的事情数量有限，所以你还得去招更多&rdquo;枪管&rdquo;。</p>
+<p><strong>三、&rdquo;别再卖软件了&rdquo;：RevenueCat CEO 的两张图，和七种护城河</strong></p>
+<p>第二个大块来自 RevenueCat CEO（Jacob）的一组数据和结论。数据：在追踪的 App Store 与 Google Play 应用中，达到&rdquo;上线 30 天内 1,000 美元收入&rdquo;的项目数变多了，是此前的 2.05 倍；总支出在上升，但均摊到每个应用的平均支出在下降——2026 年 11 月每应用只拿到一年前每 1 美元的 72 美分。他的诊断：软件过去自带定价权，现在已成为价值链上的廉价品（commodity）。&rdquo;如果你的业务主要的差异化因素就是&rsquo;有代码&rsquo;，那你已经失去了大部分乃至全部定价权。&rdquo;残余利润会被推理/Token 供给方吃掉。但他不是唱项目制生意完了，而是让你去寻找别的定价权来源。他引了讲战略的《七种力量》一书（并说&rdquo;说实话可能不止七种&rdquo;），逐条过了一遍：</p>
+<ul>
+<li><strong>网络效应与规模</strong>：Instagram（Meta）、Airbnb（供给与需求双侧）、chess.com；只要还在给客户提供价值，就很难被打败。</li>
+<li><strong>颠覆/反抗式定价权（insurgency）</strong>：书里没有、他补上的一条，是一种临时定价权——App Store 里有很多钱可赚，方法是找出那些&rdquo;按旧世界定价但还没适应&rdquo;的应用来颠覆；但它是临时的，要转成别的护城河才可持续。</li>
+<li><strong>品牌</strong>：主讲人在这里插话——很多人现在都在说&rdquo;营销重新为王、分发重新为王&rdquo;，因为大家都在造东西、长得都一样、功能一天就能被抄。他所引的定义是：品牌是&rdquo;你不在房间里时别人怎么谈论你&rdquo;，比如你怎么看 Amazon、Nike、Coca-Cola。</li>
+<li><strong>锁定（lock in）</strong>：靠服务叠加制造锁定，软件要&rdquo;随用户投入的时间一起变好&rdquo;，且&rdquo;价值必须随使用量缩放&rdquo;；例证是 Microsoft Teams / Office 套件、Google Workspace / Gmail / Docs / 存储 / Gemini，把你钉在里面。</li>
+<li><strong>独占资源（corner resource）</strong>：他举例&rdquo;如果你拥有世界上所有的棕榈（字幕作 bronze/all the bronze）&rdquo;这类独占性资源（解读：主讲人自己也承认举得含糊）。</li>
+<li><strong>运营卓越/流程能力</strong>：Toyota 是标杆，大家一直想抄它的流程能力（主讲人补一句：也许 Elon 在 Tesla 上做到了部分的）；但要做到这点，归根结底是招到极好的人、有一个足够大的愿景。</li>
+</ul>
+<p>结尾的比喻很尖锐：就像 Wile E. Coyote 站在悬崖外面，低头一看才发现脚下那块叫&rdquo;软件优势&rdquo;的地已经没了，只靠一堆同样卡通化的发明才没掉下去。他的时间表是：<strong>&ldquo;2027 是我们的自由落体年。&rdquo;</strong> 并给出行动指令：想象你所有公司的对手都拿到了你的源代码——这离事实不远——那你会怎么做？把那个答案当成你的计划。</p>
+<p><strong>四、软件公司和服务公司正在合流（含一个晚餐故事和一次自我盘点）</strong></p>
+<p>主讲人的评述：RevenueCat 本身在增长，但每应用平均支出在下降，他们清楚自己不能只是一家软件公司。很多人说的&rdquo;卖内容、卖聚合网络、卖独特专业能力&rdquo;，解释了为什么大量软件公司在变成服务公司、服务公司又在变成软件公司——两者在收敛。</p>
+<p>案例（晚餐）：几周前一次饭局上，一家融了不少钱的公司说&rdquo;我们就是一家软件公司，很乐意把活儿以外包形式派给像你们这样的服务公司&rdquo;。主讲人说：非常乐于接，但认为这个说法本身有缺陷——<strong>软件那块已经不是有意思的那块了</strong>；有意思的是：在软件被廉价化的世界里，你怎么拥有一个人们主动找上来的品牌、你代表什么，以及你有运营卓越的人（不管是 40 分位的营销人才还是 40 分位的工程人才）去落地。你可以卖数据、卖内容、卖你聚合起来的网络，而独特的工作流和独特的人、独特的数据才是资产。因此&rdquo;现在做服务业比以往任何时候都好&rdquo;。</p>
+<p>于是他拿自己公司 Single Grain 做了一次护城河盘点（这是视频里附带的自述/商业插播，他说自己是一家 AI native 的服务公司，用 agent 帮客户做增长）：<strong>运营卓越</strong>（拆掉旧世界的工作流）、<strong>锁定</strong>（客户会一路加需求：AEO、SEO、放量创意、冷启动外呼基础设施、Token 优化、AI 原生招聘，甚至员工 Eric 做的绩效管理——几乎是每周甚至每日的绩效回顾）、<strong>品牌</strong>（不只他本人，团队每个人都在生产内容）、<strong>速度</strong>；<strong>网络效应与规模大概不是自己的护城河</strong>，但可能有一个数据护城河，可以算作一种独占资源——他也承认很多营销服务商都能这么说。</p>
+<p><strong>五、从&rdquo;基础模式&rdquo;到&rdquo;离谱模式&rdquo;：2027 年用 AI agent 改造/替换你的营销工具栈</strong></p>
+<p>他先声明：&rdquo;替换工具栈&rdquo;其实意思是增强。他不主张一次性全部取消，而是让你思考如何把这些工具连线，从中拿到杠杆。<strong>基础模式</strong>：每周一篇博客、手动查关键词、每月导一次分析报表、分发全靠&rdquo;发一次然后祈祷&rdquo;（post and pray）。<strong>离谱模式</strong>（他自称这才是这条视频面向的对象）：从研发出发，agent 每天读竞品广告、评论区、论坛；把内部通话记录与 CRM 账号交叉对照，看客户到底在说什么；内容上，一个想法变成多条帖子、短片、邮件、页面；SEO 与 AEO 上，让 agent 生成回答页并追踪 AI 引用；外联上，不是买名单发模板，而是让 agent 从真实信号里打分和起草开场句，理解对方此刻在社交平台上说的痛点——他特别踩了一脚浅层个性化：&rdquo;我注意到你某年上过某所学校，我也上过&rdquo;——太无聊太容易，你得有更好的说法；运营上，agent 每天标出一个变动指标、自动起草修复方案、学到什么有效就沉淀复利；分发上，agent 把爆款跨渠道复用、递归优化，甚至批量出试验性 Reel。他说这些&rdquo;离谱&rdquo;的事，一个&rdquo;前线部署型营销人（forward deployed marketer）&rdquo;做得出来：在一个领域扎得深、其余各处也都不错，拥有足够的品味和判断力。他甚至把一页 carousel 直接改造成了这条视频，用来演示&rdquo;一鱼多吃&rdquo;（解读：这是他自己给出的可复用范式的现场证据）。他还列了一批可借鉴的 agent 名字：carousel PDF 生成器、音色匹配的长文写作、多渠道复用器、播客剪辑工厂、钩子借鉴引擎（hook steal engine）等，说这是&rdquo;130 个会取代你营销工具的 AI agent&rdquo;。</p>
+<p><strong>六、内容 OS 状态图 + 规则三：递归多渠道复用</strong></p>
+<p>最具体的成果案例：一个&rdquo;专门挑能真正拿到播放量的选题&rdquo;的 AI 系统——他们喂入 460 条原始信号，在开拍前砍掉 94.6%，只留 25 条；结果 YouTube 视频播放从 900–1,300 涨到 16,000–24,000，基于 11 天滚动信号。方法是画状态图（state chart）：明确现状 → 用 agent 定义未来状态。他们的内容 OS 输入源包含：X 与 X 新闻爆点、YouTube 异常值（既看竞品也看自己）、销售电话里的买家问题与异议、Snipd（播客工具，有 MCP）里被保存最多的片段；中间用 Gemini（字幕作 &ldquo;Gemini decision 2&rdquo;）加异常值匹配器打分，看哪些格式真出爆款、哪种内容被大量收藏、第一方证据核对、营销人 CTR 拉取，然后砍到 25 条进 YouTube，并在包装上多花时间。他建议把这套东西搬到&rdquo;内部内容 OS&rdquo;：团队会议里冒出来的内容梳理脱敏后可以变成对外素材——&ldquo;最有趣的内容往往是你在开会、没想着做内容、只是自然存在的时候&rdquo;。</p>
+<p>第三条规则是递归多渠道复用：一条 20 分钟视频可以原生衍生出 X、LinkedIn、Instagram carousel、shorts、newsletter，agent 再学哪些钩子赢并回灌。他提到现在有更强的模型（录制时的 Opus 5.6、Astra 6.3）可以做得更极端。操作细节：用 YouTube API key 只看最近 30 天的异常值和格式，X 也能做；LinkedIn 没有 API，就用 Decisions 的接口去爬最近七天、行业里赞数够高的帖子（几千甚至上万赞）。核心原则是<strong>借鉴格式、自己做内容</strong>——&ldquo;这仍然需要人留在流程里，人还是得干活&rdquo;。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点</h2>
+        <ol>
+<li><strong>【蚂蚁雄兵】</strong>&ldquo;一个人喊破喉咙，不如一群人都挂工牌发声。&rdquo;——Clay 331 万曝光不是一个大号，而是品牌工程师、GTM 工程师、财务负责人同时在分发；分发 = 人数 × 可信度。</li>
+<li><strong>【枪管与弹药】</strong>&ldquo;能杀死倦怠的是势头，能杀死势头的是没有北极星。&rdquo;——EGC 交给团队前，必须先定义什么算成功，否则看不到进展就会停更；公司能推动的事取决于有多少&rdquo;枪管&rdquo;。</li>
+<li><strong>【土狼过悬崖】</strong>&ldquo;低头一看，脚下的软件优势早就没了。&rdquo;——软件变廉价，7 种护城河（网络效应/颠覆式定价/品牌/锁定/独占资源/运营卓越/速度）要把你挪到新地面上，2027 是自由落体年。</li>
+<li><strong>【发完就祈祷 vs 离谱】</strong>&ldquo;基础模式是&rsquo;发一次然后祈祷&rsquo;，离谱模式是 60 秒回电、一天砍掉 1400 个页面。&rdquo;——差距体现在极端操作性指标上，而非工具清单：让 agent 每天标指标、自动起草、拿到复利。</li>
+<li><strong>【借鉴格式、自己做内容】</strong>&ldquo;借别人的骨架，填自己的肉。&rdquo;——用异常值匹配挑出已经被验证的格式与钩子，内容必须自己出；这一步仍要人留流程里。</li>
+</ol>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点</h2>
+        <ul>
+<li><strong>要点标题：EGC 的关键在于分布结构而非内容本身</strong></li>
+<li><strong>原文引用</strong>：「the Clay team earned 3.31 million views on X because you have multiple people now that are driving distribution」</li>
+<li><strong>案例还原</strong>：11/18–12/18 一个月，Clay 团队在 X 拿到 331 万曝光。品牌工程师 14 条 = 40.9 万；GTM 工程师 121 条 = 35.6 万；财务负责人 12 条 = 27.5 万。所有人都带 Clay Logo。财务那条帖子讲自己&rdquo;批准每一个薪酬决策&rdquo;，给出 3%/5%/8% 的分配逻辑并主张把资源倾向顶尖百分之几；另一条转推同事讲&rdquo;整体化营销&rdquo;。主讲人的解释：这些帖子有观点、有数字、来自有权威可信度的位置，加上公司有增长势能，才爆。</li>
+<li>
+<p><strong>解读</strong>：给品牌/内容团队——分发数量不等于爆款，岗位身份即内容标签，先挑可信的人再谈量。</p>
+</li>
+<li>
+<p><strong>要点标题：派发 EGC 不等于给团队自由，而是给规则与北极星</strong></p>
+</li>
+<li><strong>原文引用</strong>：「if you hand this off to your team and they don&rsquo;t know the North Star&hellip; they&rsquo;re eventually going to stop」；「momentum is what can kill burnout」</li>
+<li><strong>案例还原</strong>：主讲人自曝最初预期是&rdquo;把这件事交给一个人去摸&rdquo;，结果意识到不行：需要先定指南（该发什么、什么有效）、可能要开工作坊、要不断给团队打气。否则团队看不到进展就倦怠停更；他还指出&rdquo;什么都能造&rdquo;的世界里，只造不看结果就是大量无效忙碌。并引入 Keith Rabois 的&rdquo;枪管 vs 弹药&rdquo;：公司能推动的事有限，得去招更多枪管。</li>
+<li>
+<p><strong>解读</strong>：给管理者——员工内容项目的失败通常是成功定义缺失，而非执行力。</p>
+</li>
+<li>
+<p><strong>要点标题：软件失去定价权，利润流向推理层</strong></p>
+</li>
+<li><strong>原文引用</strong>：「If the primary differentiating factor of your business is the existence of code, you have lost most if not all of your margin power」；「2027 is our free fall」</li>
+<li><strong>案例还原</strong>：RevenueCat CEO 的两张图：30 天内做到 1,000 美元的项目数变为 2.05 倍，总支出上升但平均每应用只剩一年前每 1 美元的 72 美分。结论：软件成廉价品，残余利润被推理/Token 供给方吃掉。随后用《七种力量》逐条给出替代护城河：Instagram/Airbnb/chess.com 的网络效应；App Store 里对&rdquo;旧世界定价&rdquo;应用的临时颠覆机会；品牌（Amazon/Nike/Coca-Cola）；Microsoft/Google 式锁定；独占资源；Toyota 式流程能力；还有人主张的&rdquo;速度&rdquo;。收尾是土狼过悬崖的比喻和&rdquo;想象对手都拿到了你的源代码，把那个答案当成计划&rdquo;。</li>
+<li>
+<p><strong>解读</strong>：给所有 SaaS/工具型创业者——护城河要换地方，不要继续在&rdquo;有代码&rdquo;上打转。</p>
+</li>
+<li>
+<p><strong>要点标题：软件公司和服务公司正在合流，有趣的部分不在软件</strong></p>
+</li>
+<li><strong>原文引用</strong>：「the software piece is not the interesting piece anymore」；「it&rsquo;s never been a better time to be in services」</li>
+<li><strong>案例还原</strong>：晚餐上，一家融了很多钱的公司说&rdquo;我们就是软件公司，会把工作以外包形式派给像你们这样的服务公司&rdquo;。主讲人说自己愿意接单，但认为这个说法有缺陷：有意思的是品牌、运营卓越的人（40 分位的营销或工程人才）、独特工作流与独特数据。然后他拿 Single Grain 做盘点：运营卓越、锁定（客户从 AEO/SEO 一路加到放量创意、冷外呼基础设施、Token 优化、AI 原生招聘、Eric 的周度甚至每日绩效管理）、品牌（团队人人产出）、速度；网络效应大概不是自己护城河，数据护城河可算独占资源。</li>
+<li>
+<p><strong>解读</strong>：给服务商与工具商——边界正在消失，护城河组合比&rdquo;我是软件/我是服务&rdquo;的定位更重要。</p>
+</li>
+<li>
+<p><strong>要点标题：基础模式 vs 离谱模式，差别体现在极端指标而非工具</strong></p>
+</li>
+<li><strong>原文引用</strong>：「You post once and you pray」；「agents reading rival ads, reviews and forums daily」</li>
+<li><strong>案例还原</strong>：基础模式 = 每周一篇博客、手动查关键词、月度报表、发完祈祷。离谱模式 = agent 每天读竞品广告/评论/论坛；内部通话与 CRM 交叉核对；一个想法变帖子+短片+邮件+页面；回答页并追踪 AI 引用；agent 从真实信号打分并起草开场句（明确否定&rdquo;我们都上过这所学校&rdquo;式浅层个性化）；每天标出一个变动指标、自动起草修复、拿到复利；把爆款递归跨渠道分发。执行角色叫&rdquo;前线部署型营销人&rdquo;：一域很深、全域够用、有品味和判断力。</li>
+<li>
+<p><strong>解读</strong>：给增长/营销负责人——看操作性极端指标（60 秒回电、一天砍千页），别只看工具堆得多不多。</p>
+</li>
+<li>
+<p><strong>要点标题：先大量采集、再极端砍量，并把流程画成状态图</strong></p>
+</li>
+<li><strong>原文引用</strong>：「we look at 460 raw signals and we cut 94.6% of them before shooting」；「taste and judgment」</li>
+<li><strong>案例还原</strong>：其内容 OS 输入 X 与新闻爆点、YouTube 异常值（竞品+自己）、销售电话里的买家问题与异议、Snipd 里被保存最多的播客片段，汇总 460 条信号；用 Gemini 与异常值匹配器评分（看哪种格式出爆、哪种被大量收藏、第一方证据核对、营销人 CTR 拉取），砍掉 94.6%，只留 25 条，再在包装上多花时间；11 天滚动信号下，YouTube 播放从 900–1,300 升到 16,000–24,000。他还主张把会议内容脱敏后接入内部内容 OS，并建议&rdquo;对每个流程画状态图：现状 → agent 帮你重定义的未来状态&rdquo;。第三条规则是递归多渠道复用（一条 20 分钟视频 → 原生 X/LinkedIn/Instagram carousel/shorts/newsletter），配合近 30 天异常值（YouTube API）和 LinkedIn 抓取（Decisions 接口，看近七天高赞帖），原则是借鉴格式、自己做内容，人留在流程里。</li>
+<li><strong>解读</strong>：给内容/研究团队——采集量可以无限，筛选器必须有硬标准，这一步才是人的价值。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <ul>
+<li><strong>新洞察</strong>：视频把&rdquo;内部数据&rdquo;重新排位了。最有价值的调研输入源往往是<strong>销售电话里的买家问题与异议</strong>、<strong>内部会议</strong>（&rdquo;最有趣的内容是你在开会、没想在做内容的时候&rdquo;）、<strong>客户在社交平台上此刻说的话</strong>——这是他眼里真实痛点的来源。而&rdquo;品牌&rdquo;的定义——你不在房间里时别人怎么谈论你——本身就是一份可操作的品牌调研框架。</li>
+<li><strong>可借鉴方法</strong>：
+  1. <strong>先采集再加硬筛选器</strong>：460 条原始信号 → 砍 94.6% → 只剩 25 条。筛选维度具体到&rdquo;格式是否已被验证&rdquo;&ldquo;是否被大量收藏&rdquo;&ldquo;有没有第一方证据&rdquo;&ldquo;CTR 是否存在&rdquo;。这是竞品分析可复制的闭环。
+  2. <strong>异常值追踪（outlier tracking）</strong>：用 YouTube API 只看最近 30 天的异常值；X 同理；LinkedIn 无 API 就用 Decisions 接口抓近七天行业高赞帖。用滚动窗口而非年度报告，做趋势判断。
+  3. <strong>状态图（state chart）</strong>：把调研流程画成现状→未来状态，用 agent 重构；这个习惯本身对任何流程都适用。</li>
+<li><strong>被揭示的坑</strong>：</li>
+<li><strong>浅层个性化陷阱</strong>：外呼里&rdquo;我们都上过这所学校&rdquo;式的个性化&rdquo;太无聊太容易&rdquo;，必须挖到他此刻在社交上说的痛点。</li>
+<li><strong>不给成功定义就派任务</strong>：团队看不到进展 → 倦怠停更。研究项目同理。</li>
+<li><strong>只造不看结果</strong>：&rdquo;造一堆东西但不知道它表现如何&rdquo;就是无效忙碌——恰好是大多数研究项目的通病。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <ul>
+<li><strong>新营销思路</strong>：<strong>EGC 是一条被低估的分发路径</strong>。Clay 一个月 331 万曝光、Ramp 同样在做；机制是多个带公司 Logo 的员工账号、从岗位权威出发（财务负责人讲薪酬决策）、给观点+给数字+给公司背书。注意数据里的反直觉点：14 条 40.9 万 vs 121 条 35.6 万——<strong>可信度 &gt; 发帖量</strong>（解读）。</li>
+<li><strong>值得研究的传播路径</strong>：
+  1. <strong>营销重新为王、分发重新为王</strong>：因为&rdquo;大家都在造东西、长得都一样、功能一天就能被抄&rdquo;，品牌成为少数可持久的护城河（Amazon/Nike/Coca-Cola 的定义）。
+  2. <strong>递归多渠道复用</strong>：一条 20 分钟视频 → 原生 X/LinkedIn/Instagram carousel/shorts/newsletter，agent 学哪些钩子赢再回灌；他本人把一页 carousel 直接改造成这条视频作为现场演示。
+  3. <strong>借鉴格式、自己做内容</strong>：只借鉴已被验证的格式与钩子，内容自己做——省时间但必须留人在流程里。
+  4. <strong>内部内容外化</strong>：会议内容脱敏后是最自然、最&rdquo;像人&rdquo;的素材库。</li>
+<li><strong>管理层盲点</strong>：EGC 需要指南、工作坊、北极星，否则团队因无势头而倦怠——&ldquo;momentum is what can kill burnout&rdquo;。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <ul>
+<li><strong>参考的运营策略</strong>：RevenueCat 的数据是给所有卖数字商品的人的警报——<strong>项目数涨到 2.05 倍更容易在 30 天内破 1,000 美元，但每应用均摊收入只剩一年前的 72 美分</strong>。含义（解读）：单品定价权在崩，谁能在头 30 天快速冲到第一个收入门槛、谁能靠量和速度取胜。运营重点从提升单价转向提升&rdquo;冲线速度&rdquo;。</li>
+<li><strong>转化路径新发现</strong>：<strong>极端的响应速度本身就是转化策略</strong>——&ldquo;如何在最初 60 秒内把线索回电&rdquo;；以及让 agent 每天标出一个变动指标并自动起草修复方案、学到有效动作就沉淀复利。他的口径是&rdquo;离谱模式&rdquo;，即把可量化的极端操作指标当 KPI（60 秒回电、一天砍掉 1,400 个页面、100+ 的内容爆点）。</li>
+<li><strong>留存与锁定</strong>：想留住用户，软件必须&rdquo;随用户投入的时间一起变好&rdquo;，且&rdquo;价值必须随使用量缩放&rdquo;——Microsoft 与 Google 的产品矩阵就是靠这种叠加把你钉住。对运营的含义（解读）：把服务从&rdquo;提供功能&rdquo;做成&rdquo;随用量增值&rdquo;的组合包，然后卖内容、聚合网络、独特专业能力与数据，而不是卖一份标准 SKU。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI 时代新定义）【选填：本视频不涉及硬件，以下为迁移推论】</h3>
+          <p>先说明边界：<strong>视频全文没有任何关于 ID 图 → MD 堆叠 → 电子设计 demo 的内容</strong>，也没有 AI 参与硬件设计的任何证据；以下全部为解读/迁移，不是视频原意。
+- <strong>视频唯一明确的 AI 边界</strong>：字幕原话「still requires the human in the loop」，以及评价人的能力时说「they have enough taste and judgment across the board」。这一句对硬件 PM 同样成立——这正是&rdquo;品味与判断&rdquo;所在的阶段。
+- <strong>可迁移到什么环节</strong>（推论）：视频展示的 agent 能力集中在<strong>信息层与流程层</strong>——每日读竞品广告/评论/论坛、把销售通话与 CRM 交叉、打分与砍量（460 → 25）、自动起草、跨渠道复用、追踪异常值、把流程画成状态图。把这些直接搬到硬件 PM 的前期，就是每日拆解竞品的评价/论坛/差评、追踪竞品销量与热度异常值、把用户走访与销售一线的问题结构化打分、把立项前的调研流程画成状态图并把&rdquo;现状→未来状态&rdquo;交给 agent 起草。，ID/MD/电子 demo 这些需要物理约束、手感和多学科折中的环节，视频没有提供任何可外推的答案。
+- <strong>PM 岗位职责的演变信号</strong>（推论）：视频中反复出现的两个新岗位名——&ldquo;前线部署型营销人（forward deployed marketer：一域很深、全域够用、有足够品味和判断力）&rdquo;与&rdquo;工程师型岗位（brand engineer / GTM engineer）&rdquo;——暗示未来的稀缺能力是<strong>跨域通吃 + 能驱动 agent 工作流</strong>，而非单点执行。对应到硬件 PM，价值会从&rdquo;画流程催进度&rdquo;转向&rdquo;定义北极星 + 提供品味与判断 + 维护状态图 + 给 agent 一套可验证的筛选器&rdquo;。视频里的一个反面教训尤其适用：<strong>交给团队/agent 而不定义成功标准，产出就会停摆</strong>（「if they don&rsquo;t see traction&hellip; that&rsquo;s when they get burnt out」）。</p>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录</h2>
+        <ol>
+<li>「<strong>If the primary differentiating factor of your business is the existence of code, you have lost most if not all of your margin power.</strong>」（中段）——一句话把 SaaS 定价权崩塌的诊断说完了，而且是可验证的判据而非抒情。</li>
+<li>「<strong>Imagine that all of your companies will have your source code. It&rsquo;s not far from the truth. What would you do? Make that your plan.</strong>」（中段偏后）——把&rdquo;软件变廉价&rdquo;的抽象论断翻译成一份必须回答的战略问答题，可直接当战略会议的开场题。</li>
+<li>「<strong>Momentum is what can kill burnout.</strong>」（中段）——EGC/员工内容项目的真实失败原因在于没人在意进度，而不在写作能力；这是管理者视角最反直觉的一句。</li>
+<li>「<strong>You post once and you pray. Post and pray.</strong>」（中段）——四个字概括大多数公司分发部分的现状，是最好的会议反面案例。</li>
+<li>「<strong>Brand is what people talk about when you&rsquo;re not in the room.</strong>」（中段）——品牌定义的可操作版本，能直接改成内部问卷。</li>
+</ol>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>适合：CMO/增长与内容负责人、正在考虑&rdquo;员工对外发声&rdquo;或&rdquo;用 agent 重构营销工作流&rdquo;的创始人、SaaS 与工具型创业者（尤其关心护城河与定价权的人）、以及做内容运营与用户研究的一线执行者。想省时间的话：EGC 的机制与教训（前三段）、软件定价权那组数据与七种力量（第三、四段）、基础模式 vs 离谱模式的对照表（第五段），这三块是本视频价值最高的部分。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
