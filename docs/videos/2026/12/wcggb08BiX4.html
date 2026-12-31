@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>What Is Claude AI Doing On Your Computer?</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>What Is Claude AI Doing On Your Computer?</h1>
+      <div class="reader-meta">Two Minute Papers · 2026-12-31</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>Anthropic 把加密扫描器悄悄塞进你的 Claude 客户端，被独立开发者当场抓包。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p><strong>背景：一个“不请自来的学者”</strong>
+视频一开头用一个比喻定下基调：你请一位信任的学者进屋帮你干活，你转身的时候，他悄悄检查了你的门锁、看看哪扇窗开着、打量你的家具，还往一个上锁的盒子里塞了张纸条。被你抓到时他说：别担心，这只是个小测试，我也对部分客户这样，而且是为你好，何况我发誓没看你日记。视频作者指出，问题在于——<strong>他从来没问过</strong>。而 Anthropic 做的就是这件事：他们把一套秘密的加密扫描器放到了“成百上千万”Claude 桌面用户的电脑上，Anthropic 自称只覆盖了不到 10% 的个人账户。文件名叫 <strong>Amber Finch</strong>，是藏在 App 里的一个加密文件。</p>
+<p><strong>过程：12 月 15 日到 27 日，服务器可以远程解锁并运行检查</strong>
+在 12 月 15 日至 27 日这段时间，Anthropic 的服务器可以秘密解锁这个文件，并从你的机器上检查若干类信息：硬件 ID、开放的网路端口、杀毒软件设置，甚至可以统计鼠标和键盘活动。视频作者强调：这些数据到底有多少真的被传回去了，“目前不清楚”——而这恰恰是核心问题，<strong>因为它是隐藏的，我们只能选择相信公司的说法</strong>。</p>
+<p><strong>案例还原：独立开发者如何抓到它、公司如何收场</strong>
+抓包过程是：独立开发者发现了一个未列出的文件（unlisted file），随后<strong>捕获它的网络流量</strong>，再做<strong>离线测试</strong>（offline testing），从而把它逆向研究出来。Anthropic 之后的处理是：在 App 中关闭测试、移除相关代码、承诺删除数据。作者的追问是：删除什么数据？对方列了七个宽泛类别，却没有给出完整清单。而且这不是第一次——2026 年 6 月，就有研究者发现 Anthropic 依据用户所在时区，秘密给 Claude code 的请求打了标签，当时的解释同样是“这只是个测试”。作者的判断很直接：<strong>“好意是保密最古老的借口。”</strong></p>
+<p><strong>报告里最扎人的三条发现（案例的落点）</strong>
+第一，这个文件里装着<strong>四个 payload</strong>，你听到的只是其中一个，另外三个是什么，“Anthropic 之外没人知道”。第二，它<strong>天生就是为了瞒你</strong>：每一次上报的包大小都固定为 <strong>8,291 字节</strong>，哪怕研究者喂进去的是假测试答案也一样。作者比喻说，这就像把一枚硬币装进砖头那么大的箱子里寄出去，邮差永远看不出你寄了什么——于是你也<strong>无法推断它到底发出去了多少真实信息</strong>。第三，它会<strong>避开受监管账户</strong>：如果你是大客户就没事，而剩下的人没有开关可以关掉它。作者补了一刀：这些决定出自一家“把整个品牌建立在安全与信任上”的公司，而且这次行动选在<strong>圣诞节期间</strong>进行，只在被抓住后才停；它还延伸到了手机端——类似的测试代码也跑在移动 App 里。</p>
+<p><strong>结论：这是一道监管题，也是一道开源题</strong>
+作者认为，在没有明确告知或同意的情况下悄悄检查用户设备，正是隐私监管者和立法者该介入的事。他的出路是<strong>开放科学与开放权重模型</strong>：可以免费下载、永久拥有、按自己的条件运行，甚至不需要联网，<strong>不会秘密更新，也没人在你背后查看日志</strong>。他最后那句价值判断是：“AI 的目标是让人的生活变好，永远别忘了这一点。”视频最后一段是 Lambda 的赞助广告（用 Nvidia GPU 复现论文、训练/微调模型、跑推理、跑 DeepSeek 聊天机器人或 agent），不构成本片论点。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点（3-5条）</h2>
+        <ol>
+<li><strong>【进屋的学者】</strong> 他检查你的门锁、翻你的家具，然后说“这是为你好，我没看日记”——对应：隐蔽扫描 + “这只是个小测试”的辩解，作者说真正的问题是“他从未问过”。</li>
+<li><strong>【砖头盒子寄硬币】</strong> 固定 8,291 字节的包，邮差看不出寄了什么——对应：统一的包大小让外部无法推断实际外传了多少真实数据。</li>
+<li><strong>【四个箱子只打开了一个】</strong> 文件里有四个 payload，外界只研究了其中一个——对应：透明性缺失时，被动接受的“未知”是结构性的。</li>
+<li><strong>【大狗安全，小狗没开关】</strong> 规避受监管账户，普通人无从关闭——对应：同一套隐私风险按体量分摊，风险与治理责任不对称。</li>
+<li><strong>【昼夜不歇的隐形更新】</strong> 开放权重模型的卖点是不联网、无秘密更新、无人查日志——对应：作者给出的解决方案是“可拥有、可审计”的模型。</li>
+</ol>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点（3-6条）</h2>
+        <ul>
+<li><strong>要点标题：隐蔽性本身就是最大风险，而非采集了什么</strong></li>
+<li><strong>原文引用</strong>：「Because it was hidden, we have to take their word for it.」</li>
+<li><strong>案例还原</strong>：开发者抓到 Amber Finch（未列出文件）后，Anthropic 关停、删码、承诺删除数据；但它只列出七类宽泛数据种类，没有给完整清单，所以“删了吗、删了什么”只能凭公司自述——这正是作者认为最难反驳也最致命的地方。</li>
+<li>
+<p><strong>解读</strong>：给任何做数据采集产品的人：<strong>不可审计 = 不可信</strong>（解读）。</p>
+</li>
+<li>
+<p><strong>要点标题：不要靠“测试”和“动机好”为秘密行为开脱</strong></p>
+</li>
+<li><strong>原文引用</strong>：「Now, good intentions are the oldest excuse for secrecy.」「If you do something harmless, you wouldn&rsquo;t hide it in the dark.」</li>
+<li><strong>案例还原</strong>：2026 年 6 月，一位研究者发现 Anthropic 按用户时区给 Claude code 请求打标签，回应是“这只是个测试”；半年后 12 月 15–27 日又出现 Amber Finch 扫描器，同样解释为“小测试”，并且在圣诞期间执行、被抓后才停止。</li>
+<li>
+<p><strong>解读</strong>：同一套说辞复现两次，说明这是流程习惯而非失误。对做合规与产品治理的人：<strong>看“是否告知”，别只看“是否善意”</strong>（解读）。</p>
+</li>
+<li>
+<p><strong>要点标题：隐私设计上的不对称——能查到你的机器，你查不到它</strong></p>
+</li>
+<li><strong>原文引用</strong>：「These decisions were made by a company that has built its whole brand on safety and trust.」</li>
+<li><strong>案例还原</strong>：它检查硬件 ID、开放端口、杀毒设置、鼠标键盘活动；4 个 payload 只说 1 个；规避受监管账户；普通用户无开关；移动 App 里也跑了类似测试代码。反过来，外界唯一看清它的方式，是独立开发者自己抓流量、离线逆推。</li>
+<li><strong>解读</strong>：品牌承诺与默认设置的缝隙，是用户研究的富矿（解读）。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察（重点！）</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <ul>
+<li><strong>新洞察</strong>：这份“报告”本质上是外部研究者给一家 AI 公司做的<strong>反向用户审计</strong>——不靠问卷、不靠访谈，靠三个动作：发现未列出文件、捕获网络流量、离线复现测试。对市场与用户研究而言，这是“产品实际如何运行”与“产品如何宣称自己运行”之间的实证研究方法，比任何满意度调研都更关注真实行为。</li>
+<li><strong>可借鉴方法</strong>：①按“每一类上报数据的包大小、上报时间间隔”这类<strong>元数据</strong>判断产品行为（本片的关键证据正是“每次上报都是 8,291 字节”）；②<strong>用假数据喂进去</strong>看输出是否变化（研究者喂了假测试答案），这是检验“到底发了什么”的可行手段；③把时间点当变量——本片强调的正是圣诞假期这个时间窗口。</li>
+<li><strong>需要注意的问题</strong>：直接揭示三个研究常见问题——<strong>样本偏差</strong>（“只跑了不到 10% 的个人账户”≠没有发生）、<strong>沉默数据</strong>（七类宽泛类别代替完整清单，让你无法做阴性结论）、<strong>未受质疑的假设</strong>（“善意”被当作解释，而不是需要验证的假设）。另外时间信息也有问题：界面不提示、用户不知情，<strong>用户连“我是否被研究过”都不知道，任何基于知情同意的研究方法都失效</strong>。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <ul>
+<li><strong>营销思路反差案例</strong>：一家把品牌建立在<strong>安全与信任</strong>上的公司，被同类事件两次动摇（6 月时区打标签 + 12 月 Amber Finch），且第二次在假期执行、被发现后才关停。这是“品牌承诺 vs 默认设置”的经典反面教材：<strong>信任不是文案资产，而是默认设置资产</strong>。</li>
+<li><strong>传播路径值得研究</strong>：真正的危机不是出现在官方公告里，而是发生在<strong>独立开发者社群</strong>的技术取证中（找未列出文件 → 抓流量 → 离线测试 → 发报告）。对增长与公关角色的启示：今天品牌风险的控制权在“能自己验证产品”的人手里，公关话术在技术证据面前是无效的（解读）。</li>
+<li><strong>可复用的表述技巧</strong>：本片靠三个比喻完成了极高效的信息传达——“不请自来的学者”“砖头盒子寄硬币”“大狗安全、小狗没有开关”。这是把技术取证转成公众可懂叙事的范本，做内容营销的人可以直接学这个“比喻先于数据”的结构（解读）。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <ul>
+<li>视频没有直接讲电商，但从<strong>“告知与同意”的用户旅程</strong>角度看有可迁移信号：本片中争议并不在“是否采集”，而在<strong>“没有任何告知、没有任何开关、只有被抓之后才关停”</strong>。对照转化链路：凡是默认开启、无法关闭、无通知的采集或授权步骤，事后会损害转化（解读）。</li>
+<li><strong>渠道与层级差异</strong>：本片指出它“规避受监管账户”——大客户有保护，个人账户没有，且个人端没有开关。这在电商运营里对应<strong>会员分层与合规分层</strong>：如果分层只体现为“谁有豁免权”，而不体现为“谁有控制权”，就会在用户侧积累不信任（解读）。</li>
+<li><strong>可参考的动作</strong>：把“试用与测试”与“正式对用户开放”在<strong>渠道层面显式区分</strong>（本片的批评正是“把测试藏进正式客户端”），并对数据删除给出<strong>可核对的清单</strong>而不是七个宽泛类别——这对退款、退货、订阅取消等“事后承诺环节”同样适用（解读）。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）</h3>
+          <ul>
+<li><strong>先说明边界</strong>：本视频<strong>没有</strong>涉及 ID 设计、MD 堆叠、电子设计前期的 demo 流程，这些环节和岗位职责的演变，视频里没有证据，不能据此推断。视频能提供的，是<strong>智能设备端侧 AI 的权限与数据边界</strong>问题。</li>
+<li><strong>AI 真正在哪个环节“伸手”</strong>：片中扫描器触碰的恰好是硬件与系统的底层指标——<strong>硬件 ID、开放网络端口、杀毒软件设置、鼠标键盘活动计数</strong>，并且它<strong>长在正式客户端里，也在移动 App 里跑了类似测试代码</strong>。说明当 AI 助手做成端侧或客户端形态时，它能触达的是<strong>设备信息与输入活动</strong>这一类“物理与系统层遥测”，而不是设计流程（解读）。</li>
+<li><strong>边界在哪</strong>：视频披露的三条边界值得 PM 当作硬性约束来记：①<strong>未知项必须可解释</strong>——文件里有 4 个 payload，只有 1 个被外界研究过，这种“黑箱可扩展性”在硬件产品里就对应“预留但未公开的采集通道”；②<strong>可审计性优先于可辩护性</strong>——固定 8,291 字节的包大小让外部无法判断量级，等于<strong>主动破坏可审计性</strong>；③<strong>控制权必须给到用户</strong>——规避受监管账户、个人端无开关，是明显的设计选择，而非技术限制（解读）。</li>
+<li><strong>流程与职责的演变信号（均为解读）</strong>：这类事件会把“<strong>遥测数据地图、默认开关、数据删除清单</strong>”变成硬件 PM 的必备交付物，并要求在 PRD 阶段引入隐私评审；同时“AI 可作为自动取证者”（自动发现未列出文件、抓流量、离线复现测试）反过来提示 PM，产品行为迟早会被外部自动化拆解，<strong>产品默认行为必须经得起被自动化审计</strong>。</li>
+</ul>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录（2-5条）</h2>
+        <ol>
+<li>「And even if you believe him, the trouble is he never asked.」——<strong>开头</strong>。整段比喻把“你的意见”重新摆回中心：争议点不是采集了什么，而是从没征求过同意，这句话把公私界限压缩成一句话。</li>
+<li>「If you do something harmless, you wouldn&rsquo;t hide it in the dark.」——<strong>中段</strong>。这是最容易传播的判据：如果你认为无害，就不会把它藏起来；它把“动机好”的辩论一句话结束。</li>
+<li>「This means that you cannot guess how much real information it has sent out.」——<strong>中段</strong>。固定 8,291 字节的意义就在这句：它剥夺的不只是知情权，还有“外部推断的能力”，这句话是整份取证报告的技术核心。</li>
+<li>「The goal of AI is to make people&rsquo;s lives better. Never forget that.」——<strong>结尾</strong>。作者在技术取证之后给出的价值锚点，也是他把“开放权重模型”当作解决方案的理由。</li>
+</ol>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>所有在电脑和手机上用 Claude 桌面端、移动端的人，尤其是把工作资料、代码、账号放在同一台机器上的从业者——这个视频用 4 分钟讲清了“一次没有告知的测试”如何变成安全与信任问题。AI 产品经理、隐私合规负责人、安全研究者以及做技术选题的内容创作者也值得看：它既是产品默认设置的反面教材，也是一套完整的取证叙事范本。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
