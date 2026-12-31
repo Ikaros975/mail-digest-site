@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>2026年，顺利、贪心、虎头蛇尾</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>2026年，顺利、贪心、虎头蛇尾</h1>
+      <div class="reader-meta">清华姜学长 · 2026-12-31</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>一年折腾出三个词：顺利、贪心、虎头蛇尾——最后用一句向AI提问，把自己问回了&rdquo;专注&rdquo;。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p>这是一期5分半钟的个人年度复盘（UP主清华姜学长），结构很特别：他先说自己这一年问了大模型特别多问题——&ldquo;小到我去买哪台电脑，大到我的未来的人生怎么去过&rdquo;，却&rdquo;很少停下来认真问一问我自己，这一年我过得怎么样&rdquo;。于是这条视频换他本人来回答9个问题。</p>
+<p><strong>1）三个关键词：顺利 → 贪心 → 虎头蛇尾。</strong>
+他自己给2026年的定性是三个词：第一个&rdquo;顺利&rdquo;——前几个月运气特别好，创业、自媒体以及&rdquo;各种事情&rdquo;都蛮顺；第二个&rdquo;贪心&rdquo;——顺了就&rdquo;看到什么机会都想去试一试&rdquo;，加上今年AI发展特别快、能力特别强，他不断产生&rdquo;这个我加上AI也能做、那个我加上AI也能做&rdquo;的念头；第三个&rdquo;虎头蛇尾&rdquo;——年底回头一看，好多事情&rdquo;要么就没做得很好，要么就只做了一个开头&rdquo;。为了印证这个自我判断，他讲了一件&rdquo;特别有意思的事情&rdquo;：他直接去问GPT——&ldquo;以你对我的了解，如果我接下来只做一件事情，你觉得我应该做什么&rdquo;。他的感慨是：&rdquo;你看折腾了一年又绕了回来，又想着更加去专注于某件事了。&rdquo;自评分70分，&rdquo;不能再多了&rdquo;。</p>
+<p><strong>2）最遗憾的毛病：太&rdquo;做题家&rdquo;，不会享受已到手的东西。</strong>
+他举例说，以前做自媒体时想&rdquo;我什么时候能有100万粉丝&rdquo;，等真的全网到了100万，也&rdquo;没高兴很久&rdquo;，很快又开始愁&rdquo;明天到底应该拍什么&rdquo;。他总结自己&rdquo;好像很少去给自己留出一段时间，好好享受一下之前努力换来的那些东西，有点太做题家了&rdquo;。这是一个很具体的心理陷阱案例：目标达成后没有任何奖励性体验，立刻被下一个目标接管。（解读：这是典型的&rdquo;目标通胀&rdquo;，动力型人格常陷的坑。）</p>
+<p><strong>3）最回味的瞬间：回老东家阿里做&rdquo;5年成&rdquo;分享。</strong>
+他回阿里给入职满5年的同学做分享（阿里内部称&rdquo;5年成&rdquo;），现场讲了句实在话——&ldquo;我现在特别羡慕大家&rdquo;。反差在于：在公司时&rdquo;天天想着我要出来&rdquo;，出来两年后反倒怀念以前和几个同事一起&rdquo;把一个模型的效果再往上提一点&rdquo;的日子；当时觉得稀松平常，现在&rdquo;想一想真的还蛮幸福的&rdquo;。<strong>这是全片最有记忆点的案例：幸福不是被发现的，是被离开之后反衬出来的。</strong></p>
+<p><strong>4）一个让他&rdquo;没想明白&rdquo;的技术焦虑：REA（逆向一切）。</strong>
+他介绍了REA——&ldquo;翻译过来叫做逆向一切&rdquo;，原理是给AI一个现成的软件或游戏，它就能研究里面的功能到底怎么实现，然后把它做出来。他的反应有两次转折：先是特别兴奋——&ldquo;这样的话我就能知道别人家的产品怎么去做的，就能快速地做出来&rdquo;；转念一想又不对——&ldquo;因为我自己也创业嘛，别人也能研究我的呀&rdquo;。虽然现在AI能还原的东西&rdquo;比较有限&rdquo;，但他担心终有一天：&rdquo;我带着团队花了半年做出来的产品，别人用AI几天就能做出来，八九不离十，那我们花这么大精力去做一款产品，意义到底在哪里呢？&rdquo;他坦白&rdquo;最近想了很多，到目前也没有太想明白&rdquo;，并把这个问题抛给评论区。（解读：这是技术平权带来的护城河问题——当&rdquo;实现&rdquo;变得廉价，价值必然往前移到选题、判断、品味和组织能力上。）</p>
+<p><strong>5）北大宏盛达老师的案例：AI可以出结果，但学没学会是自己的事。</strong>
+他印象最深的是北大宏盛达老师讲的一个学生的例子：那个学生A用AI做科研，最后跟老师说&rdquo;好像什么都做出来了，又好像什么都没学会&rdquo;。他自己有完全同款体验——用AI读论文、拆解项目时，听着觉得&rdquo;真的听懂了&rdquo;，但真让他&rdquo;站在白板前给大家去讲&rdquo;，就发现&rdquo;这一步怎么推出来的，我好像没有印象了&rdquo;。他的结论是这类内容&rdquo;还要去加深印象才能做到&rdquo;。（解读：AI把&rdquo;结果&rdquo;和&rdquo;理解&rdquo;劈开了；能交付不等于能理解，理解必须靠自己的复述与重建。）</p>
+<p><strong>6）认知的最大变化：别把朋友圈当成全世界。</strong>
+他自述以前&rdquo;有点把自己的朋友圈当成全世界&rdquo;，因为身边基本都做AI，每天刷到的都是技术突破、&rdquo;各行各业又要被颠覆了&rdquo;。转折发生在今年国庆回江西，跟几个老同学吃饭聊天，才发现&rdquo;我每天觉得特别重要的事情，对他们的生活好像也没有太大的影响&rdquo;。这件事直接影响了他做科普内容的取向——&ldquo;很多的这些技术，更多应该去关心在我们普遍的用户身上&rdquo;。（解读：这是&rdquo;圈层偏差&rdquo;的绝佳一手素材：信息密度的错觉会让人错判真实需求。）</p>
+<p><strong>7）今年最开心的事：回老家草地上&rdquo;浪费&rdquo;一个下午。</strong>
+他发过一条图文，内容是自己在草地上玩了一个下午，吹风、倒立、看风景、拍照片。后来翻照片时&rdquo;还蛮感慨&rdquo;：小时候在老家&rdquo;这样的下午特别多，多到根本就不会有人想着去拍张照片&rdquo;；而在AI节奏这么快的情况下，他才发现&rdquo;这样一个静下心来把时间浪费掉，居然能让我记这么久&rdquo;。（解读：注意力稀缺时代的反直觉结论——留给自己的&rdquo;无产出时间&rdquo;反而记忆留存最高。）</p>
+<p><strong>8）对2027年的预测：一批AI博主会被AI干掉，包括他自己。</strong>
+他的逻辑是：新型号发布后，AI自己&rdquo;就能读论文、做测评、写稿子、剪视频，而且可能比我快太多了&rdquo;。所以他最近在追问一个身份问题：&rdquo;大家关注我、关注姜学长，到底是因为想了解AI，还是想听听姜学长怎么去看AI？&rdquo;他强调&rdquo;这两个事情差别还蛮大的&rdquo;。（解读：这其实是内容行业的分水岭——信息搬运活不下去，观点与人设才有溢价。）</p>
+<p><strong>9）明年最想做成的事：一部代表作或一个代表产品。</strong>
+他坦承&rdquo;说出来有点不太好意思&rdquo;：做了这么多视频、有这么多关注，但&rdquo;今天突然让我挑一条特别满意的，我还真得拿手机翻半天&rdquo;。他希望有一天别人介绍他时，&rdquo;不再说诶是某某学校的，或者说之前在某个地方上过班&rdquo;，而是&rdquo;你看这个视频，或者你看这个产品是他做的&rdquo;。（解读：从&rdquo;标签驱动&rdquo;的自我介绍，转向&rdquo;作品驱动&rdquo;的自我介绍，这是创作者晋级的标志。）</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点（4条）</h2>
+        <ul>
+<li><strong>【三词体检】</strong> 顺利→贪心→虎头蛇尾：运气好是起点，什么都想做是加速器，做一半是刹车印。</li>
+<li><strong>【100万粉丝却愁明天】</strong> 目标达成那天不是终点，只是下一个焦虑的起跑线——&ldquo;有点太做题家&rdquo;。</li>
+<li><strong>【白板测试】</strong> 听得懂≠讲得出：AI能喂你&rdquo;真的听懂了&rdquo;的错觉，白板前那一步推不出来就是没学会。</li>
+<li><strong>【朋友圈不是全世界】</strong> 你每天的&rdquo;颠覆行业&rdquo;，在老同学饭桌上可能什么都不是——技术要落到&rdquo;普遍的用户身上&rdquo;。</li>
+<li><strong>【半年 vs 几天】</strong> 团队做半年的产品，AI可能几天做八九不离十——&ldquo;意义到底在哪里&rdquo;，姜学长自己也没想明白。</li>
+</ul>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点（5条）</h2>
+        <ul>
+<li><strong>要点1｜执行力过剩，专注力不足</strong></li>
+<li><strong>原文引用</strong>：「看到什么机会都想去试一试」「好多事情要么就没做得很好，要么呢就只做了一个开头」</li>
+<li><strong>案例还原</strong>：他前几个月创业、自媒体及各种事情都很顺，因顺而生贪，加上AI能力变强，反复产生&rdquo;这个我加上AI也能做&rdquo;的念头，铺开了多件事；到年底回看，多数只起了个头或做得不扎实，于是反过来去问GPT&rdquo;只做一件事该做什么&rdquo;。</li>
+<li>
+<p><strong>解读</strong>：机会成本意识——要给自己设&rdquo;不做什么&rdquo;的清单。</p>
+</li>
+<li>
+<p><strong>要点2｜目标达成后不会享受，是最隐蔽的消耗</strong></p>
+</li>
+<li><strong>原文引用</strong>：「好像也很少去给自己留出一段时间，好好享受一下之前努力换来的那些东西，有点太做题家了」</li>
+<li><strong>案例还原</strong>：自媒体时期他梦想全网100万粉丝；真到100万那天，没有高兴很久，随即开始愁&rdquo;明天到底应该拍什么&rdquo;，于是自评2026年只有70分。</li>
+<li>
+<p><strong>解读</strong>：目标驱动型团队应刻意设计&rdquo;完成仪式&rdquo;，否则永远在赶下一站。</p>
+</li>
+<li>
+<p><strong>要点3｜AI能替你做出来，但不能替你学进去</strong></p>
+</li>
+<li><strong>原文引用</strong>：「好像什么都做出来了，又好像什么都没学会」</li>
+<li><strong>案例还原</strong>：北大宏盛达老师讲的例子——学生A用AI做科研，最终得出如上结论。姜学长对照自身：用AI读论文、拆解项目时觉得&rdquo;真的听懂了&rdquo;，但让他站到白板前讲，就发现某一步&rdquo;怎么推出来的&rdquo;完全没印象。</li>
+<li>
+<p><strong>解读</strong>：个人成长与带团队都需加&rdquo;复述/白板&rdquo;这一关。</p>
+</li>
+<li>
+<p><strong>要点4｜别把朋友圈当全世界，需求在圈外</strong></p>
+</li>
+<li><strong>原文引用</strong>：「才发现我每天觉得特别重要的事情，对他们的生活好像也没有太大的影响」</li>
+<li><strong>案例还原</strong>：因为身边基本都是做AI的人，他日常刷到的都是技术突破和&rdquo;各行各业又要被颠覆&rdquo;；今年国庆回江西与老同学吃饭，才意识到这些信息对普通人生活影响有限；此事直接改变了他做科普的方向——技术&rdquo;更多应该去关心在我们普遍的用户身上&rdquo;。</li>
+<li>
+<p><strong>解读</strong>：做内容、做产品都要到&rdquo;非专业朋友圈&rdquo;里去校准需求。</p>
+</li>
+<li>
+<p><strong>要点5｜AI冲击的尽头，是&rdquo;你是谁&rdquo;的问题</strong></p>
+</li>
+<li><strong>原文引用</strong>：「大家关注我、关注姜学长，到底是因为想了解AI呢，还是想听听姜学长怎么去看AI这两个事情啊，差别还蛮大的」</li>
+<li><strong>案例还原</strong>：他预测2027年&rdquo;有一批的AI博主会被AI给干掉，包括我自己&rdquo;，理由是模型发布后AI自己就能读论文、做测评、写稿子、剪视频而且更快；于是他追问关注动机的两个选项，并希望未来能被介绍为&rdquo;这个视频/这个产品是姜学长做的&rdquo;。</li>
+<li><strong>解读</strong>：内容与产品的护城河都在&rdquo;视角与人&rdquo;，不在信息搬运。</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        <p>（说明：本片是个人年度复盘，非行业方法论视频，以下为结合逐字稿内容的<strong>解读与推论</strong>。）</p>
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <ul>
+<li><strong>圈层偏差警示是最有价值的一条</strong>：他把&rdquo;朋友圈当全世界&rdquo;的自我反省变成了一次真实的田野访谈——国庆回江西、几个老同学、一顿饭，直接推翻了他对&rdquo;什么才算重要&rdquo;的判断。可借鉴的做法：把&rdquo;非专业用户对话&rdquo;作为固定调研动作，而非只在AI圈内做竞品与趋势扫读。</li>
+<li><strong>需求校准的方法论雏形</strong>：他的结论&rdquo;技术更多应该关心在普遍的用户身上&rdquo;，正是用户研究的本职——先问真实使用者的生活有没有被影响，再谈颠覆。</li>
+<li><strong>揭示的坑</strong>：&rdquo;什么都做出来了又什么都没学会&rdquo;说明二手结论（AI/文献/评测）容易造成&rdquo;读懂了&rdquo;的错觉；调研同理，AI汇总的结论需要在白板上向人复述验证（&rdquo;白板测试&rdquo;）。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <ul>
+<li><strong>人设 vs 信息的溢价</strong>：&rdquo;关注我是想了解AI，还是想听姜学长怎么去看AI&rdquo;——这是内容营销的核心追问，AI能把信息搬运层做掉，观点层才是品牌资产。</li>
+<li><strong>代表作意识</strong>：他明确希望&rdquo;不再靠学校、公司被介绍，而是靠一条视频或一个产品&rdquo;，这是从平台标签向作品背书迁移的品牌升级路径，值得个人IP与产品品牌借鉴。</li>
+<li><strong>反效率叙事</strong>：草地下午、吹风、倒立、看风景的那条图文，是&rdquo;慢内容&rdquo;在快节奏AI叙事里的反差打法——他自己也没想到这样的&rdquo;浪费&rdquo;反而&rdquo;记这么久&rdquo;，可作内容选题参考。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <ul>
+<li>本片未涉及电商、渠道、转化等具体运营内容，逐字稿中没有相关案例或数据。若强行关联，只有一条可推论的点：他把用户注意力分成了&rdquo;想了解AI&rdquo;和&rdquo;想听他怎么看&rdquo;两类，这种动机分层思维（推论）在任意转化漏斗中都可做人群区分；但这属于延伸解读，视频本身并未讨论转化路径。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）【选填】</h3>
+          <ul>
+<li>本片<strong>不涉及ID设计、MD堆叠、电子设计demo或任何智能硬件流程</strong>，没有任何相关案例、工具或岗位描述，因此不做推测性展开。</li>
+<li>唯一可直接迁移到硬件PM的，是片中REA带来的问题意识（<strong>推论</strong>）：当&rdquo;实现&rdquo;本身因AI而变得廉价（他担心&rdquo;团队做半年的产品，别人用AI几天做出八九不离十&rdquo;），价值的锚点必然前移到&rdquo;做什么、为谁做、为什么值得做&rdquo;的判断上。这个问题在硬件上会因供应链、开模、量产等现实约束而呈现完全不同的答案，但姜学长给出的那个悬而未决的发问本身值得PM记住：&rdquo;我们花这么大精力去做一款产品，意义到底在哪里呢？&rdquo;</li>
+</ul>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录</h2>
+        <ol>
+<li>「好像什么都做出来了，又好像什么都没学会」——<strong>中段</strong>（北大宏盛达老师转述其学生A用AI做科研后的总结）。值得记住的原因：一句话说尽AI时代&rdquo;产出/理解&rdquo;脱钩的本质，能当作自查口令。</li>
+<li>「我好像很少去给自己留出一段时间，好好享受一下之前努力换来的那些东西，有点太做题家了」——<strong>中段</strong>（谈100万粉丝后的心境）。值得记住的原因：精准命名了一种所有人都在犯的病，且给了一个很好用的自嘲标签。</li>
+<li>「我们花这么大精力去做一款产品，意义到底在哪里呢？」——<strong>中段</strong>（谈REA之后的行业反思）。值得记住的原因：这是AI能力外溢之后，产品人必须正面回答的问题，而且他诚实承认&rdquo;也没有太想明白&rdquo;。</li>
+</ol>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>适合正在做个人品牌或内容创业的从业者（尤其AI科普、技术类博主）、以及今年&rdquo;什么都想试、结果样样只起个头&rdquo;的人。5分半钟就能听到一份非常坦率的年度体检单，尤其是&rdquo;三词总结&rdquo;（顺利/贪心/虎头蛇尾）和&rdquo;白板测试&rdquo;两个自查工具，看完可以立刻对照自己的2026年。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
