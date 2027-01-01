@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Monthly Retainer vs $500 Per Booked Meeting</title>
+  <style>
+/* Dark Tech Style — Design Tokens
+ * Drop this entire :root block into <style> to access the full system.
+ * Always use these variables; do not invent new colors. */
+
+:root {
+  /* Background layers — 4 levels, each ~6% lighter than the previous */
+  --bg-deepest: #0a0c14;        /* page background */
+  --bg-surface: #10121c;        /* inset panels, tab bars, code blocks */
+  --bg-card: #161924;           /* cards */
+  --bg-card-hover: #1c1f2e;     /* card hover state */
+
+  /* Borders — barely-there, lift on hover */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+
+  /* Text hierarchy */
+  --text-primary: #e2e5ef;      /* headlines, key data */
+  --text-secondary: #7a7f96;    /* body, descriptions */
+  --text-tertiary: #4a4e63;     /* captions, scrollbar, disabled */
+
+  /* Accent palette — 7 hues, each with a 15% dim variant for soft backgrounds.
+   * Use the solid color for text/border/icon and the -dim variant for fill.
+   * Pick a color per section/category — don't use them randomly. */
+  --accent-orange: #f97316;     --accent-orange-dim: rgba(249,115,22,0.15);
+  --accent-blue:   #3b82f6;     --accent-blue-dim:   rgba(59,130,246,0.15);
+  --accent-green:  #22c55e;     --accent-green-dim:  rgba(34,197,94,0.15);
+  --accent-gold:   #eab308;     --accent-gold-dim:   rgba(234,179,8,0.15);
+  --accent-purple: #a855f7;     --accent-purple-dim: rgba(168,85,247,0.15);
+  --accent-red:    #ef4444;     --accent-red-dim:    rgba(239,68,68,0.15);
+  --accent-cyan:   #06b6d4;     --accent-cyan-dim:   rgba(6,182,212,0.15);
+
+  /* Geometry */
+  --radius: 14px;               /* cards, large containers */
+  --radius-sm: 8px;             /* buttons, small chips */
+}
+
+/* Reset + base */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-tertiary) transparent;
+}
+html::-webkit-scrollbar { width: 4px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--text-tertiary); border-radius: 2px; }
+
+body {
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue',
+               'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Code / monospace */
+code, pre, .mono {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+}
+
+/* ─── Layout ─── */
+
+.section {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header-center { text-align: center; margin-bottom: 48px; }
+
+/* Tiny uppercase kicker label above titles. The signature element. */
+.section-label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-blue);     /* recolor per section */
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.2; margin-bottom: 10px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary); font-size: 15px;
+  max-width: 560px; line-height: 1.7;
+}
+.section-subtitle.center { margin: 0 auto; text-align: center; }
+
+/* ─── Nav (glassmorphic) ─── */
+
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10, 12, 20, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.nav-logo span { color: var(--accent-orange); }
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  color: var(--text-secondary); text-decoration: none;
+  font-size: 13px; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+/* ─── Hero ─── */
+
+.hero {
+  padding: 140px 24px 80px;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+/* Soft elliptical halo behind the headline. The signature glow. */
+.hero::before {
+  content: '';
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse,
+    rgba(249,115,22,0.08) 0%,
+    rgba(59,130,246,0.04) 50%,
+    transparent 80%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.1; margin-bottom: 20px;
+}
+.hero-desc {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text-secondary); max-width: 640px;
+  margin: 0 auto 48px; line-height: 1.7;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ─── Stats ─── */
+
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px; flex-wrap: wrap;
+}
+.hero-stat-val {
+  font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-stat-label {
+  font-size: 12px; color: var(--text-secondary); font-weight: 500;
+  margin-top: 4px;
+}
+
+/* ─── Gradient text utilities ─── */
+
+.grad-orange {
+  background: linear-gradient(135deg, var(--accent-orange), #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-blue {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-green {
+  background: linear-gradient(135deg, var(--accent-green), #4ade80);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.grad-purple {
+  background: linear-gradient(135deg, var(--accent-purple), #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Cards ─── */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+/* Layer/category card with a colored left rail */
+.card-rail-orange { border-left: 3px solid var(--accent-orange); }
+.card-rail-blue   { border-left: 3px solid var(--accent-blue); }
+.card-rail-green  { border-left: 3px solid var(--accent-green); }
+.card-rail-purple { border-left: 3px solid var(--accent-purple); }
+
+/* ─── Grid ─── */
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .nav-links { display: none; }
+}
+
+/* ─── Tab bar (pill buttons in surface container) ─── */
+
+.tab-bar {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg-surface); border-radius: 10px;
+  padding: 4px; overflow-x: auto;
+}
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: all 0.2s;
+  font-family: inherit;
+}
+.tab-btn.active {
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Badge (small pill) ─── */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+
+/* Colored category dot */
+.pillar-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ─── Timeline (numbered + vertical connector) ─── */
+
+.timeline-item {
+  display: flex; gap: 20px; position: relative;
+  padding-bottom: 32px;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.timeline-line {
+  position: absolute; left: 18px; top: 40px; bottom: 0;
+  width: 1px; background: var(--border);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+
+/* ─── Progress bar ─── */
+
+.progress-bar {
+  height: 6px; border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+/* ─── Flow connector ─── */
+
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary); font-size: 18px; padding: 0 4px;
+}
+.flow-container {
+  display: flex; align-items: stretch; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+.flow-phase { flex: 1; min-width: 140px; }
+
+/* ─── Terminal mock ─── */
+
+.terminal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.terminal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.terminal-header::before,
+.terminal-header::after,
+.terminal-header > .dot-yellow {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+}
+.terminal-header::before { background: #ef4444; }
+.terminal-header > .dot-yellow { background: #eab308; }
+.terminal-header::after { background: #22c55e; }
+.terminal-body {
+  padding: 20px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace;
+  font-size: 13px; color: var(--accent-green);
+}
+.terminal-prompt::before {
+  content: '$';
+  color: var(--text-tertiary);
+  margin-right: 8px;
+}
+
+/* ─── Footer ─── */
+
+.footer {
+  text-align: center; padding: 40px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary); font-size: 12px;
+}
+
+/* ─── Animations ─── */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(0.8); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s ease-out both; }
+
+
+/* Digest reader — dark-tech article shell (mail + video). Depends on tokens.css */
+
+.reader-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+.reader-hero {
+  position: relative;
+  padding: 28px 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 240px at 20% -20%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(500px 200px at 100% 0%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.reader-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 10px;
+}
+
+.reader-hero h1 {
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.reader-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.block-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  padding: 18px 16px 20px;
+  margin: 14px 0;
+  transition: border-color .25s ease, background .25s ease, transform .45s ease, opacity .45s ease;
+}
+
+.block-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.block-card.rail-orange { border-left: 3px solid var(--accent-orange); }
+.block-card.rail-blue   { border-left: 3px solid var(--accent-blue); }
+.block-card.rail-green  { border-left: 3px solid var(--accent-green); }
+.block-card.rail-gold   { border-left: 3px solid var(--accent-gold); }
+.block-card.rail-purple { border-left: 3px solid var(--accent-purple); }
+.block-card.rail-red    { border-left: 3px solid var(--accent-red); }
+.block-card.rail-cyan   { border-left: 3px solid var(--accent-cyan); }
+
+.block-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rail-orange .label { color: var(--accent-orange); }
+.rail-blue .label   { color: var(--accent-blue); }
+.rail-green .label  { color: var(--accent-green); }
+.rail-gold .label   { color: var(--accent-gold); }
+.rail-purple .label { color: var(--accent-purple); }
+.rail-red .label    { color: var(--accent-red); }
+.rail-cyan .label   { color: var(--accent-cyan); }
+
+.block-card h2, .block-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.block-card h2 { font-size: 1.15rem; }
+.block-card h3 { font-size: 1.02rem; }
+
+.block-card p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.65em 0;
+}
+
+.block-card a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.block-card ul, .block-card ol {
+  padding-left: 1.15em;
+  color: var(--text-secondary);
+  margin: 0.5em 0;
+}
+.block-card li { margin: 0.4em 0; line-height: 1.65; }
+
+.reader-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+
+/* Nested secondary cards inside a parent block-card */
+.block-card .sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.block-card .block-card.sub-card {
+  margin: 0;
+  padding: 14px 12px 16px;
+  background: var(--bg-elevated, var(--bg-deepest));
+  border-color: var(--border);
+  box-shadow: none;
+}
+.block-card .block-card.sub-card .label {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.block-card .block-card.sub-card h3 {
+  font-size: 0.98rem;
+  margin-bottom: 8px;
+}
+.block-card .block-card.sub-card ul,
+.block-card .block-card.sub-card ol {
+  margin: 0.35em 0;
+}
+
+/* Scroll reveal — content MUST stay visible by default (WeChat/JS-off safe).
+   Animation is progressive enhancement only. */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.out {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.in, .reveal.out {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .reader-wrap { padding: 14px 12px 56px; }
+  .reader-hero { padding: 22px 16px 18px; }
+  .block-card { padding: 16px 14px 18px; }
+  .section { padding: 40px 16px; }
+}
+
+/* REVEAL_FORCE_VISIBLE — WeChat/no-JS */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+/* REVEAL_FORCE_VISIBLE */
+.reveal,.reveal.in,.reveal.out{opacity:1!important;transform:none!important}
+
+  </style>
+</head>
+<body>
+  <div class="reader-wrap">
+    <header class="reader-hero reveal in">
+      <div class="reader-kicker">视频分析 · 全文</div>
+      <h1>Monthly Retainer vs $500 Per Booked Meeting</h1>
+      <div class="reader-meta">Marketing School · 2027-01-01</div>
+    </header>
+    <main>
+      <section class="block-card rail-cyan reveal in">
+        <div class="label">cyan</div>
+        <h2>一句话概括</h2>
+        <p>先问客户「你愿意为结果付多少」，再按每个约到的会收 500 美元，不按整月包费收费。</p>
+      </section>
+      <section class="block-card rail-blue reveal in">
+        <div class="label">blue</div>
+        <h2>核心内容</h2>
+        <p><strong>背景与主张</strong>：视频只有一段核心论述——服务方应该「转向基于结果的定价（outcomes-based pricing）」。讲话者给出的路径是渐进的：你可以在现有 retainer（月度固定服务费）之外叠加结果付费，最终走向「全部按结果收费」（原话是 &ldquo;You can charge retainers and outcomes and eventually move to all outcomes&rdquo;）。这是<strong>解读/推论</strong>：他没有展开「为什么必须转」，而是直接展示了「怎么谈」。</p>
+<p><strong>案例一：把客户的出价当定价标尺</strong>。他说团队现在正在和客户对话，方式是直接把问题抛给客户：&rdquo;How much are you willing to pay per lead right now?&rdquo;（你现在愿意为一条线索付多少钱？）客户回答「愿意付 1,500 美元」，团队的回应是 &ldquo;Okay, we&rsquo;re just going to go get that for you.&rdquo; ——先拿客户自己说出口的价格，把它当作服务承诺的锚。同一套问法被他用在另一个完全不同的品类上：问客户「愿意为一个全新招聘（new recruit）付多少」，客户答「薪水的 20%」。</p>
+<p><strong>案例二：$500/场预约会的报价方式</strong>。在拿到「薪资的 20%」这类客户自报价格后，他给出了替代方案：&rdquo;How about you just pay us $500 per booked meeting that we get for you?&rdquo;（你干脆就按我们给你约到的每一场会，一场 500 美元付费如何？）注意这里的单位变了：从「薪资百分比」这种客户熟悉但模糊的计价方式，换成「每场已预约会议」这种可数、可验收的最小交付单元。</p>
+<p><strong>降低试错成本</strong>：紧接着的话术是 &ldquo;How about we just give you a few for free initially and let us know what you think about this.&rdquo; ——先免费给几个，让客户实际体验并反馈。<strong>解读/推论</strong>：这一步的作用是把「结果付费」从风险转移到服务方自己身上，用免费样本替代信任背书，也为后面按场次计费建立了验收标准。</p>
+<p><strong>结论</strong>：全段收尾一句 &ldquo;When the customer wins, you should be able to win as well.&rdquo; ——客户赢，你才该赢。整段的真正操作价值不在「转结果定价」这个口号，而在他两次示范的<strong>问价格式</strong>：不要自己报价，先问客户「你现在愿意为这个结果付多少」，再把模糊的大比例（20% 薪资）拆成清晰的小单元（每场会 500 美元）。</p>
+      </section>
+      <section class="block-card rail-purple reveal in">
+        <div class="label">purple</div>
+        <h2>记忆锚点（3-5条）</h2>
+        <p>【价格由客户说出口】「先问价，再报价」——先问客户愿意为每条线索或每个招聘付多少，再承诺去拿到那个结果；定价权用提问拿回来。</p>
+<p>【把百分比拆成小单元】「20% 薪水太虚，500 美元一场才实」——把客户报出的模糊比例换算成可数、可验收的交付物（per booked meeting）。</p>
+<p>【先送几个再收费】「免费样本换验收标准」——先给几个免费结果，让客户体验后再谈按结果付费。</p>
+<p>【客户赢我才赢】「When the customer wins, you should be able to win as well」——收入与客户的成果直接挂钩，是结果定价的底层逻辑。</p>
+      </section>
+      <section class="block-card rail-orange reveal in">
+        <div class="label">orange</div>
+        <h2>关键要点（3条）</h2>
+        <ul>
+<li><strong>要点一：定价从「时间/包月」转向「结果」</strong></li>
+<li>
+<p><strong>原文引用</strong>：「You have to shift to outcomes-based pricing.」</p>
+</li>
+<li>
+<p><strong>案例还原</strong>：讲话者给出的过渡方案是同时收 retainer 和 outcomes，最终全部转为 outcomes（&rdquo;eventually move to all outcomes&rdquo;）。<strong>解读/推论</strong>：这是一种风险对冲——用固定费保证现金流，用结果费测试新交付模型的可验证性，两者并行再逐步切换。</p>
+</li>
+<li>
+<p><strong>解读</strong>：这为代理商的定价谈判提供了渐进切换路径，不必激进砍掉包月费。</p>
+</li>
+<li>
+<p><strong>要点二：让客户的报价替你做定价</strong></p>
+</li>
+<li>
+<p><strong>原文引用</strong>：「How much are you willing to pay per lead right now? Oh, you&rsquo;re willing to pay $1,500? Okay. Well, okay, we&rsquo;re just going to go get that for you.」</p>
+</li>
+<li>
+<p><strong>案例还原</strong>：线索场景中，客户自报愿意为每条线索付 1,500 美元；招聘场景中，客户自报愿意付薪资的 20%。讲话者没有反驳这两个数字，而是接受并承诺交付。<strong>解读/推论</strong>：客户自报的数字既是价格锚，也是需求强度的信号——愿意报出具体金额，说明这条线索或这个岗位对他有真实价值。</p>
+</li>
+<li>
+<p><strong>解读</strong>：销售谈话中，先询价、后报价，比自称性价比高更有效。</p>
+</li>
+<li>
+<p><strong>要点三：用最小可数单元 + 免费试用来降低结果定价的门槛</strong></p>
+</li>
+<li>
+<p><strong>原文引用</strong>：「How about you just pay us $500 per booked meeting that we get for you? How about we just give you a few for free initially and let us know what you think about this.」</p>
+</li>
+<li>
+<p><strong>案例还原</strong>：在客户自报「薪资 20%」之后，讲话者改提「每场已预约会议 500 美元」，并附带「先免费给几个」的试用条件。<strong>解读/推论</strong>：把「招到一个合适的人」这种难以短期验收的结果，换成「约到一场会」这种当天就能验收的结果，是这套报价最精明的一步。</p>
+</li>
+<li>
+<p><strong>解读</strong>：适合所有交付周期长、结果难以证明的服务型业务，用来设计试用式付费方案。</p>
+</li>
+</ul>
+      </section>
+      <section class="block-card rail-green reveal in">
+        <div class="label">green</div>
+        <h2>三大职业视角洞察</h2>
+        
+        <div class="sub-stack">
+        <div class="block-card sub-card rail-gold">
+          <div class="label">gold</div>
+          <h3>① 市场调研 & 用户研究</h3>
+          <ul>
+<li><strong>可借鉴的方法</strong>：视频里的「你愿意为每条线索/每个招聘付多少」就是一次简化版的<strong>价格敏感度/需求强度调研</strong>——用客户自愿报出的金额或比例直接反推该结果的价值，而不是靠问卷里的选项。<strong>解读/推论</strong>：这比打分表更接近真实决策。</li>
+<li><strong>换位到调研，就是拆解交付单元</strong>：把客户口中的「20% 薪资」拆成「每场 500 美元的会议」，说明研究输出时也应该把模糊的大指标拆成可验收的小单元。</li>
+<li><strong>试错中的教训</strong>：如果客户只能报出比例、报不出具体金额，说明他对「结果」的定义还模糊——<strong>解读/推论</strong>，这个信号本身就是访谈中值得继续追问的问题。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-red">
+          <div class="label">red</div>
+          <h3>② 品牌推广 & 营销</h3>
+          <ul>
+<li><strong>定价即文案</strong>：「每个约到的会 500 美元」比「月费 X 元」更容易传播，因为它可以验证、可以计算。<strong>解读/推论</strong>：对外表达时，像「按结果收费」「每场会议 500 美元」这种具体单位比形容词更有说服力。</li>
+<li><strong>免费送首位的试用方法</strong>：先免费给几个再让客户反馈（&rdquo;give you a few for free initially and let us know what you think&rdquo;），本质是样品策略 + 口碑收集。<strong>解读/推论</strong>：可迁移为免费试用、早期客户案例收集的流程。</li>
+<li><strong>客户赢我才赢</strong>这句话本身就是很好的品牌口号，适合做定价页或销售话术的核心句。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-cyan">
+          <div class="label">cyan</div>
+          <h3>③ 电商运营</h3>
+          <ul>
+<li><strong>交付单元设计</strong>：视频把计价单位从「比例」压缩到「可数的结果单元」（per booked meeting），这正是运营指标设计的思路——选一个可验收、可计数、客户当下就能确认的最小单元来收费或考核。<strong>解读/推论</strong>：可以类比到按有效线索、按成交订单、按到店预约这类小单元来计费或考核。</li>
+<li><strong>转化路径上的试用设计</strong>：先免费给几个，是从认识价值到开始付费的关键一步；<strong>解读/推论</strong>：在转化漏斗里，试用样本比折扣更能完成「价值确认」这一环。</li>
+<li><strong>风险提示</strong>：结果付费把交付风险转移给服务方，若没有「先免费给几个」这类有限试水，容易被无限制的验收争议拖住。<strong>解读/推论</strong>。</li>
+</ul>
+        </div>
+        <div class="block-card sub-card rail-blue">
+          <div class="label">blue</div>
+          <h3>④ 智能硬件 PM（AI时代新定义）</h3>
+          <p>本视频<strong>未涉及</strong>任何 AI、智能硬件、ID 设计、MD 堆叠或电子设计 demo 的内容，无法从这个视频提炼相关依据。唯一可以做的间接推演（<strong>明确标注为推论</strong>）是：视频中「按可验收的结果单元收费，而不是按投入时间收费」的思路，与硬件项目里「按可验证的里程碑（如可工作的 demo、可交付的样机）而不是工时」来切分对外报价与验收，在逻辑上是同源的。此点仅为类比推论，原视频无任何相关表述。</p>
+        </div>
+        </div>
+      </section>
+      <section class="block-card rail-gold reveal in">
+        <div class="label">gold</div>
+        <h2>精彩原句摘录（2条）</h2>
+        <ol>
+<li>
+<p>「How much are you willing to pay per lead right now? Oh, you&rsquo;re willing to pay $1,500? Okay. Well, okay, we&rsquo;re just going to go get that for you.」（中段）
+   —— 值得记住的原因：它是整段里最完整的<strong>报价谈判示范</strong>——先问出客户自报价格，再承诺交付，定价权不靠争辩，靠提问。</p>
+</li>
+<li>
+<p>「When the customer wins, you should be able to win as well.」（结尾）
+   —— 值得记住的原因：一句话说明了结果定价的底层逻辑，也是判断一个结果定价合作是否成立的前提：客户的成果必须先成立。</p>
+</li>
+</ol>
+      </section>
+      <section class="block-card rail-red reveal in">
+        <div class="label">red</div>
+        <h2>适合人群</h2>
+        <p>代理商、咨询/招聘/线索生成类服务商的<strong>创始人、销售负责人与定价决策者</strong>：视频没有讲空泛概念，而是给出了三段可直接复用的话术（向客户询价 → 把模糊比例换成每场 500 美元 → 先免费给几个试水）。如果你正要做从包月费到按结果收费的过渡，这段对话就是一次现场示范。</p>
+      </section>
+
+    </main>
+    <footer class="reader-footer reveal in">视频分析 · 暗色科技阅读页</footer>
+  </div>
+  <script>
+  (function () {
+    /* visibility no longer depends on JS; keep observer optional */
+  })();
+  </script>
+</body>
+</html>
